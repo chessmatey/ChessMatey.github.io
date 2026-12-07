@@ -1,0 +1,276 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
+import { FILES, legalTargets, squareName, type PromotionPiece, type Target } from '../lib/chess/engine'
+import { BOARD_THEMES, useSettings } from '../lib/settings'
+
+const FILLED: Record<PieceSymbol, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
+const HOLLOW: Record<PieceSymbol, string> = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' }
+const TEXT_VARIANT = '︎' // stop platforms from rendering the pawn as an emoji
+
+export interface BoardProps {
+  fen: string
+  orientation: Color
+  /** Which side the person using this board may move. `null` = view only. */
+  movableColor: Color | 'both' | null
+  lastMove?: { from: Square; to: Square } | null
+  checkSquare?: Square | null
+  onMove: (from: Square, to: Square, promotion?: PromotionPiece) => void
+}
+
+interface DragState {
+  from: Square
+  piece: { type: PieceSymbol; color: Color }
+  x: number
+  y: number
+  moved: boolean
+}
+
+function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; style: 'classic' | 'outline' }) {
+  const hollow = style === 'outline' && color === 'w'
+  const glyph = (hollow ? HOLLOW : FILLED)[type] + TEXT_VARIANT
+  const fill = color === 'w' ? (hollow ? '#10131f' : '#ffffff') : '#10131f'
+  const stroke = color === 'w' && !hollow ? '1.4px #10131f' : color === 'b' ? '1px #8f98b3' : '0px transparent'
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none select-none leading-none"
+      style={{ color: fill, WebkitTextStroke: stroke, fontSize: '10.4cqw', lineHeight: 1, textShadow: '0 1px 2px rgba(0,0,0,.35)' }}
+    >
+      {glyph}
+    </span>
+  )
+}
+
+export function Board({ fen, orientation, movableColor, lastMove, checkSquare, onMove }: BoardProps) {
+  const { settings } = useSettings()
+  const theme = BOARD_THEMES[settings.boardTheme]
+  const boardRef = useRef<HTMLDivElement>(null)
+  const [selected, setSelected] = useState<Square | null>(null)
+  const [drag, setDrag] = useState<DragState | null>(null)
+  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null)
+  const droppedRef = useRef(false)
+
+  const chess = useMemo(() => new Chess(fen), [fen])
+  const turn = chess.turn()
+  const grid = useMemo(() => chess.board(), [chess])
+
+  // A new position invalidates any half-finished interaction.
+  useEffect(() => {
+    setSelected(null)
+    setDrag(null)
+    setPendingPromotion(null)
+  }, [fen])
+
+  useEffect(() => {
+    droppedRef.current = false
+  })
+
+  const canMoveColor = (c: Color) => c === turn && (movableColor === 'both' || movableColor === c)
+
+  const targets = useMemo<Map<Square, Target>>(() => {
+    const from = drag?.from ?? selected
+    if (!from) return new Map()
+    return new Map(legalTargets(chess, from).map((t) => [t.to, t]))
+  }, [chess, selected, drag?.from])
+
+  const squareFromPoint = (clientX: number, clientY: number): Square | null => {
+    const rect = boardRef.current?.getBoundingClientRect()
+    if (!rect) return null
+    const col = Math.floor(((clientX - rect.left) / rect.width) * 8)
+    const row = Math.floor(((clientY - rect.top) / rect.height) * 8)
+    if (col < 0 || col > 7 || row < 0 || row > 7) return null
+    return orientation === 'w' ? squareName(col, 8 - row) : squareName(7 - col, row + 1)
+  }
+
+  const attemptMove = (from: Square, to: Square) => {
+    const t = new Map(legalTargets(chess, from).map((x) => [x.to, x])).get(to)
+    if (!t) return false
+    if (t.promotion) {
+      setPendingPromotion({ from, to })
+      setSelected(null)
+      return true
+    }
+    onMove(from, to)
+    return true
+  }
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (pendingPromotion || e.button > 0) return
+    const sq = squareFromPoint(e.clientX, e.clientY)
+    if (!sq) return
+    const piece = chess.get(sq)
+
+    if (selected && targets.has(sq)) {
+      attemptMove(selected, sq) // click-to-move: the piece slides, so animation stays on
+      return
+    }
+    if (piece && canMoveColor(piece.color)) {
+      setSelected(sq)
+      setDrag({ from: sq, piece, x: e.clientX, y: e.clientY, moved: false })
+      boardRef.current?.setPointerCapture(e.pointerId)
+      return
+    }
+    setSelected(null)
+  }
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag) return
+    const moved = drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4
+    setDrag({ ...drag, x: e.clientX, y: e.clientY, moved })
+  }
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag) return
+    const { from, moved } = drag
+    setDrag(null)
+    if (boardRef.current?.hasPointerCapture(e.pointerId)) boardRef.current.releasePointerCapture(e.pointerId)
+    if (!moved) return // a plain click: keep the piece selected for click-to-move
+    const to = squareFromPoint(e.clientX, e.clientY)
+    if (to && to !== from) {
+      droppedRef.current = true
+      if (!attemptMove(from, to)) setSelected(null)
+    } else if (!to) {
+      setSelected(null)
+    }
+  }
+
+  const choosePromotion = (p: PromotionPiece) => {
+    if (!pendingPromotion) return
+    onMove(pendingPromotion.from, pendingPromotion.to, p)
+    setPendingPromotion(null)
+  }
+
+  const ranks = orientation === 'w' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8]
+  const fileIdx = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0]
+  const skipAnimation = droppedRef.current || !settings.animations
+
+  const boardRect = boardRef.current?.getBoundingClientRect()
+
+  return (
+    <div className="relative w-full select-none" style={{ containerType: 'inline-size' }}>
+      <div
+        ref={boardRef}
+        role="grid"
+        aria-label="Chessboard"
+        className="relative grid aspect-square w-full touch-none grid-cols-8 overflow-hidden rounded-xl shadow-card"
+        style={{ cursor: drag?.moved ? 'grabbing' : 'default' }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setDrag(null)}
+      >
+        {ranks.map((rank, row) =>
+          fileIdx.map((f, col) => {
+            const sq = squareName(f, rank)
+            // a1 (file 0, rank 1) is a dark square, so light squares have an even file+rank sum.
+            const isLight = (f + rank) % 2 === 0
+            const cell = grid[8 - rank][f]
+            const target = targets.get(sq)
+            const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq)
+            const isCheck = checkSquare === sq
+            const dragging = drag?.moved && drag.from === sq
+            let slideStyle: CSSProperties | undefined
+            let pieceKey: string = sq + (cell ? cell.color + cell.type : '')
+            if (!skipAnimation && lastMove && lastMove.to === sq && cell) {
+              const fromFile = FILES.indexOf(lastMove.from[0] as (typeof FILES)[number])
+              const fromRank = Number(lastMove.from[1])
+              const dx = (fromFile - f) * (orientation === 'w' ? 1 : -1)
+              const dy = (rank - fromRank) * (orientation === 'w' ? 1 : -1)
+              slideStyle = { ['--dx' as string]: `${dx * 100}%`, ['--dy' as string]: `${dy * 100}%`, animation: 'cm-slide 140ms ease-out' }
+              pieceKey = `${pieceKey}@${fen}`
+            }
+            return (
+              <div
+                key={sq}
+                role="gridcell"
+                aria-label={`${sq}${cell ? ` ${cell.color === 'w' ? 'white' : 'black'} ${cell.type}` : ''}`}
+                data-square={sq}
+                className="relative flex items-center justify-center"
+                style={{ background: isLight ? theme.light : theme.dark }}
+              >
+                {isLast && <div className="absolute inset-0 bg-yellow-300/45" />}
+                {selected === sq && <div className="absolute inset-0 bg-sky-400/45" />}
+                {isCheck && (
+                  <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(239,68,68,.95) 0%, rgba(239,68,68,.55) 45%, transparent 72%)' }} />
+                )}
+                {col === 0 && (
+                  <span className="pointer-events-none absolute left-[4%] top-[2%] text-[2.2cqw] font-semibold" style={{ color: isLight ? theme.dark : theme.light }}>
+                    {rank}
+                  </span>
+                )}
+                {row === 7 && (
+                  <span className="pointer-events-none absolute bottom-[2%] right-[5%] text-[2.2cqw] font-semibold" style={{ color: isLight ? theme.dark : theme.light }}>
+                    {FILES[f]}
+                  </span>
+                )}
+                {cell && (
+                  <div key={pieceKey} className="relative z-10 flex h-full w-full items-center justify-center" style={{ ...slideStyle, opacity: dragging ? 0.3 : 1 }}>
+                    <PieceGlyph type={cell.type} color={cell.color} style={settings.pieceStyle} />
+                  </div>
+                )}
+                {settings.showLegalMoves && target && !target.capture && (
+                  <div className="pointer-events-none absolute z-20 h-[28%] w-[28%] rounded-full bg-black/25" />
+                )}
+                {settings.showLegalMoves && target && target.capture && (
+                  <div className="pointer-events-none absolute inset-[4%] z-20 rounded-full border-[0.9cqw] border-black/25" />
+                )}
+              </div>
+            )
+          }),
+        )}
+      </div>
+
+      {drag?.moved && boardRect && (
+        <div
+          className="pointer-events-none fixed z-50 flex items-center justify-center"
+          style={{
+            left: drag.x - boardRect.width / 16,
+            top: drag.y - boardRect.width / 16,
+            width: boardRect.width / 8,
+            height: boardRect.width / 8,
+            containerType: 'inline-size',
+          }}
+        >
+          <span style={{ fontSize: '90cqw', lineHeight: 1 }}>
+            <PieceGlyphLarge type={drag.piece.type} color={drag.piece.color} style={settings.pieceStyle} />
+          </span>
+        </div>
+      )}
+
+      {pendingPromotion && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center rounded-xl bg-ink-950/60 backdrop-blur-sm" role="dialog" aria-label="Choose promotion piece">
+          <div className="flex gap-2 rounded-2xl bg-white p-3 shadow-card dark:bg-ink-800">
+            {(['q', 'r', 'b', 'n'] as const).map((p) => (
+              <button
+                key={p}
+                onClick={() => choosePromotion(p)}
+                aria-label={`Promote to ${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[p]}`}
+                className="flex h-16 w-16 items-center justify-center rounded-xl bg-ink-100 text-5xl transition hover:bg-gold-300 dark:bg-ink-700 dark:hover:bg-gold-500"
+                style={{ color: chess.turn() === 'w' ? '#fff' : '#10131f', WebkitTextStroke: '1.2px #10131f' }}
+              >
+                {FILLED[p] + TEXT_VARIANT}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Same glyph, but sized by the parent (used for the floating dragged piece). */
+function PieceGlyphLarge({ type, color, style }: { type: PieceSymbol; color: Color; style: 'classic' | 'outline' }) {
+  const hollow = style === 'outline' && color === 'w'
+  const glyph = (hollow ? HOLLOW : FILLED)[type] + TEXT_VARIANT
+  return (
+    <span
+      style={{
+        color: color === 'w' ? (hollow ? '#10131f' : '#ffffff') : '#10131f',
+        WebkitTextStroke: color === 'w' && !hollow ? '1.4px #10131f' : color === 'b' ? '1px #8f98b3' : '0px transparent',
+        textShadow: '0 4px 10px rgba(0,0,0,.45)',
+      }}
+    >
+      {glyph}
+    </span>
+  )
+}
