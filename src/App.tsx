@@ -1,7 +1,6 @@
 import { Component, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import ComingSoon from './pages/ComingSoon'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
@@ -9,6 +8,18 @@ import NotFound from './pages/NotFound'
 // Heavier pages load on demand to keep the first paint fast.
 const Play = lazy(() => import('./pages/Play'))
 const Settings = lazy(() => import('./pages/Settings'))
+const Lobby = lazy(() => import('./pages/Lobby'))
+const Game = lazy(() => import('./pages/Game'))
+const Join = lazy(() => import('./pages/Join'))
+const Computer = lazy(() => import('./pages/Computer'))
+const Analysis = lazy(() => import('./pages/Analysis'))
+const Puzzles = lazy(() => import('./pages/Puzzles'))
+const LearnIndex = lazy(() => import('./pages/Learn').then((m) => ({ default: m.LearnIndex })))
+const LessonView = lazy(() => import('./pages/Learn').then((m) => ({ default: m.LessonView })))
+const Openings = lazy(() => import('./pages/Openings'))
+const Leaderboard = lazy(() => import('./pages/Leaderboard'))
+const Friends = lazy(() => import('./pages/Friends'))
+const Profile = lazy(() => import('./pages/Profile'))
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null }
@@ -50,27 +61,18 @@ export default function App() {
             <Route path="play" element={<Play />} />
             <Route path="login" element={<Login />} />
             <Route path="settings" element={<Settings />} />
-            <Route
-              path="computer"
-              element={
-                <ComingSoon
-                  title="Play the computer"
-                  phase="Phase 3"
-                  blurb="Six difficulty levels powered by the Stockfish engine running in your browser."
-                  needs="Needs the stockfish WebAssembly package; it is not wired up yet."
-                />
-              }
-            />
-            <Route
-              path="puzzles"
-              element={<ComingSoon title="Puzzles" phase="Phase 6" blurb="Rated tactics puzzles with verified solutions, hints and streaks." needs="Needs a puzzle dataset import." />}
-            />
-            <Route path="learn" element={<ComingSoon title="Lessons" phase="Phase 6" blurb="Interactive lessons on openings, tactics, checkmates and endgames." />} />
-            <Route
-              path="leaderboard"
-              element={<ComingSoon title="Leaderboards" phase="Phase 5" blurb="Global, friends, weekly and monthly rankings from verified ratings." needs="The database function exists; the page does not." />}
-            />
-            <Route path="friends" element={<ComingSoon title="Friends" phase="Phase 5" blurb="Search players, send requests, chat and challenge friends." needs="The database tables and rules exist; the interface does not." />} />
+            <Route path="online" element={<Lobby />} />
+            <Route path="game/:id" element={<Game />} />
+            <Route path="join/:code" element={<Join />} />
+            <Route path="computer" element={<Computer />} />
+            <Route path="analysis" element={<Analysis />} />
+            <Route path="puzzles" element={<Puzzles />} />
+            <Route path="learn" element={<LearnIndex />} />
+            <Route path="learn/:id" element={<LessonView />} />
+            <Route path="openings" element={<Openings />} />
+            <Route path="leaderboard" element={<Leaderboard />} />
+            <Route path="friends" element={<Friends />} />
+            <Route path="u/:username" element={<Profile />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

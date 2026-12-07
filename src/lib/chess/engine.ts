@@ -15,6 +15,7 @@ export type EndReason =
   | 'resignation'
   | 'timeout'
   | 'agreement'
+  | 'abandonment'
 
 export interface Outcome {
   result: 'white' | 'black' | 'draw'
@@ -118,6 +119,8 @@ export function describeOutcome(o: Outcome): { headline: string; detail: string 
       return { headline: 'Draw', detail: 'insufficient material to checkmate' }
     case 'agreement':
       return { headline: 'Draw', detail: 'by agreement' }
+    case 'abandonment':
+      return { headline: `${who} wins`, detail: `${loser} left the game` }
   }
 }
 

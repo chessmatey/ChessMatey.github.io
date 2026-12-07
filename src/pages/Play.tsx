@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Color, type Move, type Square } from 'chess.js'
 import { Board } from '../components/Board'
+import { ClockFace } from '../components/ClockFace'
 import { MoveList } from '../components/MoveList'
 import { useGameClock } from '../hooks/useGameClock'
 import {
@@ -20,32 +21,11 @@ import {
   PRESETS,
   classifyTimeControl,
   describeTimeControl,
-  formatClock,
   validateTimeControl,
   type TimeControl,
 } from '../../shared/timeControl.ts'
 
 type Phase = 'setup' | 'playing' | 'over'
-
-function ClockFace({ ms, active, label, low }: { ms: number | null; active: boolean; label: string; low: boolean }) {
-  return (
-    <div
-      className={`flex items-center justify-between rounded-xl px-4 py-2.5 transition ${
-        active ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-950' : 'bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-200'
-      }`}
-    >
-      <span className="text-sm font-semibold">{label}</span>
-      {ms !== null && (
-        <span
-          className={`font-mono text-xl font-bold tabular-nums ${low && active ? 'text-red-500' : ''}`}
-          aria-label={`${label} clock`}
-        >
-          {formatClock(ms)}
-        </span>
-      )}
-    </div>
-  )
-}
 
 export default function Play() {
   const chessRef = useRef(new Chess())

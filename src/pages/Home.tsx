@@ -36,7 +36,7 @@ interface DashboardData {
   games: GameRow[]
   friendGames: GameRow[]
   hasFriends: boolean
-  daily: { puzzle_id: string; puzzles: { rating: number; themes: string[] } | null } | null
+  daily: { id: string; rating: number; themes: string[] } | null
 }
 
 const GAME_SELECT =
@@ -44,7 +44,6 @@ const GAME_SELECT =
 
 async function loadDashboard(userId: string): Promise<DashboardData> {
   if (!supabase) throw new Error('Backend not configured')
-  const today = new Date().toISOString().slice(0, 10)
 
   const [profile, ratings, games, friendships, daily] = await Promise.all([
     supabase.from('profiles').select('username,xp,level,streak_days,best_streak,created_at').eq('id', userId).maybeSingle(),
@@ -57,7 +56,7 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
       .order('ended_at', { ascending: false })
       .limit(10),
     supabase.from('friendships').select('user_a,user_b').or(`user_a.eq.${userId},user_b.eq.${userId}`),
-    supabase.from('daily_puzzles').select('puzzle_id,puzzles(rating,themes)').eq('day', today).maybeSingle(),
+    supabase.rpc('daily_puzzle'),
   ])
   for (const r of [profile, ratings, games, friendships]) if (r.error) throw new Error(r.error.message)
 
@@ -83,7 +82,7 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
     games: games.data as unknown as GameRow[],
     friendGames,
     hasFriends: friendIds.length > 0,
-    daily: daily.error ? null : (daily.data as unknown as DashboardData['daily']),
+    daily: daily.error ? null : (daily.data as DashboardData['daily']),
   }
 }
 
@@ -227,7 +226,7 @@ function Dashboard({ userId }: { userId: string }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Link to="/play" className="btn-primary !flex-col !py-5 text-base">
+        <Link to="/online" className="btn-primary !flex-col !py-5 text-base">
           <span className="text-2xl">♞</span>Play chess
         </Link>
         <Link to="/computer" className="btn-secondary !flex-col !py-5 text-base">
@@ -271,13 +270,13 @@ function Dashboard({ userId }: { userId: string }) {
 
         <section className="card" aria-label="Daily challenge">
           <h2 className="font-display text-lg font-bold">Daily challenge</h2>
-          {data.daily?.puzzles ? (
+          {data.daily ? (
             <div className="mt-3 space-y-2">
               <p className="text-sm">
-                Today's puzzle is rated <strong>{data.daily.puzzles.rating}</strong>.
+                Today's puzzle is rated <strong>{data.daily.rating}</strong>.
               </p>
-              <p className="text-xs text-ink-400">{data.daily.puzzles.themes.slice(0, 3).join(' · ')}</p>
-              <Link to="/puzzles" className="btn-primary w-full">
+              <p className="text-xs text-ink-400">{data.daily.themes.slice(0, 3).join(' · ')}</p>
+              <Link to="/puzzles?daily=1" className="btn-primary w-full">
                 Solve it
               </Link>
             </div>
@@ -293,7 +292,7 @@ function Dashboard({ userId }: { userId: string }) {
           {data.games.length === 0 ? (
             <div className="mt-3">
               <Empty title="No finished games yet">
-                <Link to="/play" className="font-semibold text-gold-600 dark:text-gold-400">
+                <Link to="/online" className="font-semibold text-gold-600 dark:text-gold-400">
                   Play your first game
                 </Link>
               </Empty>
@@ -365,7 +364,7 @@ function Dashboard({ userId }: { userId: string }) {
           <ul className="mt-2 space-y-2 text-sm">
             {totals.games === 0 && (
               <li>
-                <Link to="/play" className="font-semibold text-gold-600 dark:text-gold-400">
+                <Link to="/online" className="font-semibold text-gold-600 dark:text-gold-400">
                   Play your first game →
                 </Link>
               </li>

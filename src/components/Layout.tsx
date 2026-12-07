@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useSettings } from '../lib/settings'
-import { backendConfigured } from '../lib/supabase'
+import { backendConfigured, supabase } from '../lib/supabase'
 import { Logo } from './Logo'
 
 const NAV = [
-  { to: '/play', label: 'Play', icon: '♞' },
+  { to: '/online', label: 'Play', icon: '♞' },
   { to: '/computer', label: 'Computer', icon: '⚙' },
   { to: '/puzzles', label: 'Puzzles', icon: '✦' },
   { to: '/learn', label: 'Learn', icon: '♗' },
@@ -32,6 +32,16 @@ export function Layout() {
   const { user, signOut, loading } = useAuth()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+
+  // presence heartbeat for the "online" dot on friends lists
+  const uid = user?.id
+  useEffect(() => {
+    if (!supabase || !uid) return
+    const beat = () => void supabase!.rpc('touch_presence').then(() => undefined, () => undefined)
+    beat()
+    const t = window.setInterval(beat, 60_000)
+    return () => window.clearInterval(t)
+  }, [uid])
 
   return (
     <div className="flex min-h-screen flex-col">
