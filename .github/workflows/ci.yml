@@ -48,7 +48,7 @@ jobs:
           done
       - name: Run tests
         run: |
-          for t in rls multiplayer puzzles; do
+          for t in rls multiplayer puzzles extras; do
             echo "== $t"
             psql -v ON_ERROR_STOP=1 -d ck_test -f "supabase/tests/$t.test.sql" 2>&1 | tee "$t.out"
             if grep -q "FAIL" "$t.out"; then exit 1; fi

@@ -127,3 +127,41 @@ export function summarise(reports: MoveReport[]) {
 }
 
 export { scoreToCp }
+
+/** A position worth practising again: one of the player's own mistakes with the engine's better move. */
+export interface SavableMistake {
+  ply: number
+  fen: string
+  played_uci: string
+  best_uci: string
+  best_san: string
+  loss_cp: number
+  kind: 'mistake' | 'blunder' | 'missed_win'
+}
+
+/**
+ * The given player's mistakes, blunders and missed wins from a completed analysis. Only moves where the
+ * engine produced a different best move are included, and `fen` is the position BEFORE the player's move.
+ */
+export function savableMistakes(game: ParsedGame, evals: PositionEval[], reports: MoveReport[], myColor: 'w' | 'b'): SavableMistake[] {
+  const out: SavableMistake[] = []
+  for (const r of reports) {
+    if (r.mover !== myColor) continue
+    const kind = r.missedWin ? 'missed_win' : r.judgement === 'mistake' || r.judgement === 'blunder' ? r.judgement : null
+    const best = evals[r.index].bestUci
+    if (!kind || !best || best === game.ucis[r.index] || !r.betterSan) continue
+    const before = scoreToCp(evals[r.index].score)
+    const after = scoreToCp(evals[r.index + 1].score)
+    const lossWhitePov = myColor === 'w' ? before - after : after - before
+    out.push({
+      ply: r.index + 1,
+      fen: game.fens[r.index],
+      played_uci: game.ucis[r.index],
+      best_uci: best,
+      best_san: r.betterSan,
+      loss_cp: Math.max(0, Math.min(10000, Math.round(lossWhitePov))),
+      kind,
+    })
+  }
+  return out
+}

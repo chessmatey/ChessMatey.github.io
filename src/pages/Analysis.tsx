@@ -4,11 +4,12 @@ import { Chess, type Square } from 'chess.js'
 import { Board } from '../components/Board'
 import { checkedKingSquare, tryMove, type PromotionPiece } from '../lib/chess/engine'
 import {
-  ANALYSIS_KEY, analysePositions, parsePgn, parseUciMoves, pvToSan, reportMoves, summarise, terminalEval,
+  ANALYSIS_KEY, analysePositions, parsePgn, parseUciMoves, pvToSan, reportMoves, savableMistakes, summarise, terminalEval,
   type ParsedGame, type PositionEval,
 } from '../lib/engine/analysis'
 import { EngineUnavailableError, StockfishClient } from '../lib/engine/stockfish'
 import { formatScore, winPercent, scoreToCp, type Judgement } from '../lib/engine/uci'
+import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
 const BADGE: Record<Judgement, { label: string; cls: string }> = {
@@ -36,6 +37,9 @@ export default function Analysis() {
   const [variation, setVariation] = useState<Variation | null>(null)
   const [varEval, setVarEval] = useState<{ text: string; line: string } | null>(null)
   const [flipped, setFlipped] = useState(false)
+  const { user } = useAuth()
+  const [myColor, setMyColor] = useState<'w' | 'b' | null>(null)
+  const [saveNote, setSaveNote] = useState<string | null>(null)
   const engineRef = useRef<StockfishClient | null>(null)
   const cancelRef = useRef(false)
 
@@ -59,7 +63,11 @@ export default function Analysis() {
   useEffect(() => {
     if (gameId && supabase) {
       void (async () => {
-        const g = await supabase!.from('games').select('white:profiles!games_white_id_fkey(username),black:profiles!games_black_id_fkey(username)').eq('id', gameId).maybeSingle()
+        const g = await supabase!.from('games').select('white_id,black_id,white:profiles!games_white_id_fkey(username),black:profiles!games_black_id_fkey(username)').eq('id', gameId).maybeSingle()
+        if (g.data && user) {
+          const ids = g.data as unknown as { white_id: string | null; black_id: string | null }
+          setMyColor(ids.white_id === user.id ? 'w' : ids.black_id === user.id ? 'b' : null)
+        }
         const m = await supabase!.from('moves').select('ply,uci').eq('game_id', gameId).order('ply')
         if (!g.data || !m.data?.length) return setLoadError('That game was not found, has no moves, or is private.')
         try {
@@ -101,6 +109,19 @@ export default function Analysis() {
 
   const reports = useMemo(() => (game && evals ? reportMoves(game, evals) : []), [game, evals])
   const summary = useMemo(() => summarise(reports), [reports])
+  const mine = useMemo(
+    () => (game && evals && myColor ? savableMistakes(game, evals, reports, myColor) : []),
+    [game, evals, reports, myColor],
+  )
+
+  const saveMistakes = async () => {
+    if (!supabase || !user || !gameId || mine.length === 0) return
+    setSaveNote(null)
+    const rows = mine.map((m) => ({ ...m, user_id: user.id, game_id: gameId }))
+    // ignoreDuplicates: saving the same game twice must not create copies
+    const { error } = await supabase.from('practice_mistakes').upsert(rows, { onConflict: 'user_id,game_id,ply', ignoreDuplicates: true })
+    setSaveNote(error ? `Could not save: ${error.message}` : `Saved ${rows.length} position${rows.length === 1 ? '' : 's'}. Practise them any time.`)
+  }
 
   const mainFen = game ? game.fens[Math.min(index, game.fens.length - 1)] : new Chess().fen()
   const shownFen = variation?.fen ?? mainFen
@@ -252,6 +273,21 @@ export default function Analysis() {
                   <p className="mt-2 text-xs text-ink-400">Judged by change in winning chances at depth {evals.find((e) => e.depth)?.depth ?? depth}. Deeper analysis can change verdicts.</p>
                 </div>
               </>
+            )}
+
+            {evals && gameId && myColor && (
+              <div className="card !p-4 text-sm">
+                <h2 className="mb-1 font-display text-lg font-bold">Practise your mistakes</h2>
+                {mine.length === 0 ? (
+                  <p className="text-ink-500 dark:text-ink-300">No mistakes, blunders or missed wins by you to practise in this game.</p>
+                ) : (
+                  <>
+                    <p className="text-ink-500 dark:text-ink-300">{mine.length} position{mine.length === 1 ? '' : 's'} where the engine had a better move.</p>
+                    <button className="btn-primary mt-2" onClick={saveMistakes}>Save to practice</button>
+                  </>
+                )}
+                {saveNote && <p role="status" className="mt-2">{saveNote} <Link to="/practice" className="underline">Open practice</Link></p>}
+              </div>
             )}
 
             <div className="card !p-4">

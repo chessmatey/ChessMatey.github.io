@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { Board } from '../components/Board'
 import { USERNAME_RE, useAuth } from '../lib/auth'
-import { BOARD_THEMES, useSettings, type BoardThemeId, type ThemeMode } from '../lib/settings'
+import { useT } from '../lib/i18n'
+import { BOARD_THEMES, LANGS, useSettings, type BoardThemeId, type Lang, type ThemeMode } from '../lib/settings'
 import { playSound } from '../lib/sound'
 import { backendConfigured, supabase } from '../lib/supabase'
 
@@ -90,6 +91,104 @@ function ProfileCard() {
           </button>
         </>
       )}
+    </section>
+  )
+}
+
+interface ServerPrefs {
+  language?: Lang
+  allow_challenges?: 'everyone' | 'friends' | 'none'
+  allow_messages?: 'friends' | 'none'
+  show_online?: boolean
+  show_stats?: boolean
+  notify_friend_requests?: boolean
+  notify_challenges?: boolean
+  notify_messages?: boolean
+  notify_achievements?: boolean
+}
+
+/** Privacy and notification choices live on the server because they affect what OTHER people can do. */
+function ServerPrefsCards() {
+  const { user } = useAuth()
+  const t = useT()
+  const [prefs, setPrefs] = useState<ServerPrefs | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!supabase || !user) return
+    void supabase.from('user_settings').select('settings').eq('user_id', user.id).maybeSingle()
+      .then(({ data, error: err }) => {
+        if (err) setError(err.message)
+        else setPrefs(((data?.settings as ServerPrefs | undefined) ?? {}))
+      })
+  }, [user])
+
+  if (!user || !supabase) return null
+  if (!prefs) return error ? <p role="alert" className="card text-sm text-red-500">{error}</p> : null
+
+  const save = async (patch: Partial<ServerPrefs>) => {
+    const next = { ...prefs, ...patch }
+    setPrefs(next) // optimistic; reverted if the server refuses it
+    setError(null)
+    const { error: err } = await supabase!.from('user_settings').update({ settings: next }).eq('user_id', user.id)
+    if (err) { setPrefs(prefs); setError(`Could not save: ${err.message}`) }
+  }
+  const on = (v: boolean | undefined) => v !== false // unset means "on"
+  const seg = <T extends string>(key: 'allow_challenges' | 'allow_messages', options: [T, string][], fallback: T) => (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t(`settings.${key}`)}>
+      {options.map(([v, label]) => {
+        const current = (prefs[key] as T | undefined) ?? fallback
+        return <button key={v} className={`${current === v ? 'btn-primary' : 'btn-secondary'} !px-3 !py-1.5`} aria-pressed={current === v} onClick={() => void save({ [key]: v } as Partial<ServerPrefs>)}>{label}</button>
+      })}
+    </div>
+  )
+
+  return (
+    <>
+      <section className="card space-y-4" aria-label={t('settings.privacy')}>
+        <h2 className="font-display text-lg font-bold">{t('settings.privacy')}</h2>
+        <div><span className="label">{t('settings.allow_challenges')}</span>
+          {seg('allow_challenges', [['everyone', t('settings.everyone')], ['friends', t('settings.friends')], ['none', t('settings.nobody')]], 'everyone')}</div>
+        <div><span className="label">{t('settings.allow_messages')}</span>
+          {seg('allow_messages', [['friends', t('settings.friends')], ['none', t('settings.nobody')]], 'friends')}</div>
+        <div className="divide-y divide-ink-100 dark:divide-ink-800">
+          <Toggle label={t('settings.show_online')} hint="Off: your friends will not see the green dot." checked={on(prefs.show_online)} onChange={(v) => void save({ show_online: v })} />
+          <Toggle label={t('settings.show_stats')} hint="Off: only you can open your statistics." checked={on(prefs.show_stats)} onChange={(v) => void save({ show_stats: v })} />
+        </div>
+      </section>
+      <section className="card divide-y divide-ink-100 dark:divide-ink-800" aria-label={t('settings.notifications')}>
+        <h2 className="pb-2 font-display text-lg font-bold">{t('settings.notifications')}</h2>
+        {(['notify_friend_requests', 'notify_challenges', 'notify_messages', 'notify_achievements'] as const).map((k) => (
+          <Toggle key={k} label={t(`settings.${k}`)} checked={on(prefs[k])} onChange={(v) => void save({ [k]: v })} />
+        ))}
+        <p className="pt-2 text-xs text-ink-400">Muted kinds are simply not delivered to your inbox.</p>
+      </section>
+      {error && <p role="alert" className="text-sm font-medium text-red-500">{error}</p>}
+    </>
+  )
+}
+
+function LanguageCard() {
+  const { settings, update } = useSettings()
+  const t = useT()
+  const { user } = useAuth()
+  const choose = (lang: Lang) => {
+    update({ language: lang })
+    // keep a copy on the account too (best effort; the browser copy is what the UI reads)
+    if (supabase && user) {
+      void supabase.from('user_settings').select('settings').eq('user_id', user.id).maybeSingle()
+        .then(({ data }) => supabase!.from('user_settings').update({ settings: { ...((data?.settings as object) ?? {}), language: lang } }).eq('user_id', user.id))
+    }
+  }
+  return (
+    <section className="card space-y-2" aria-label={t('settings.language')}>
+      <h2 className="font-display text-lg font-bold">{t('settings.language')}</h2>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('settings.language')}>
+        {(Object.keys(LANGS) as Lang[]).map((l) => (
+          <button key={l} lang={l} className={settings.language === l ? 'btn-primary' : 'btn-secondary'} aria-pressed={settings.language === l} onClick={() => choose(l)}>{LANGS[l]}</button>
+        ))}
+      </div>
+      <p className="text-xs text-ink-400">{t('settings.language.hint')}</p>
     </section>
   )
 }
@@ -210,6 +309,8 @@ export default function Settings() {
             <Toggle label="Show legal moves" hint="Dots on squares the selected piece can reach" checked={settings.showLegalMoves} onChange={(v) => update({ showLegalMoves: v })} />
           </section>
 
+          <LanguageCard />
+          {user && backendConfigured && <ServerPrefsCards />}
           {user && backendConfigured && <ProfileCard />}
           {user && backendConfigured && <DangerZone />}
         </div>

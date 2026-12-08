@@ -10,19 +10,24 @@ A chess platform built with React, TypeScript, Vite, Tailwind, chess.js, Stockfi
 | --- | --- |
 | Glicko-2 ratings, rating eligibility, time controls, clock maths (`shared/`) | **Tested** (18 tests, incl. the worked example from Glickman's paper) |
 | UCI parsing, evaluation maths, move judgement (`src/lib/engine/uci.ts`), puzzle and opening helpers | **Tested** (tests run with a stand-in test runner, not real vitest) |
-| Database: schema, row-level security, privilege hardening, rate limits, matchmaking, game lifecycle, clocks, timeouts, draw offers, rating updates, puzzles, achievements, sweeper | **Tested** on PostgreSQL 16 with a stand-in for Supabase's `auth` schema: 168 checks (`supabase/tests/`), including a real two-session race on the same move |
+| Database: schema, row-level security, privilege hardening, rate limits, matchmaking, game lifecycle, clocks, timeouts, draw offers, rating updates, puzzles, achievements, sweeper | **Tested** on PostgreSQL 16 with a stand-in for Supabase's `auth` schema: 338 checks in four suites (`supabase/tests/`), including a real two-session race on the same move |
+| Migration 0004: privacy/notification settings, suspensions and moderation, daily missions, bookmarks and archive search, statistics, saved mistakes, knockout tournaments, puzzle battles | **Tested** in `extras.test.sql` (170 checks): access rules, validation, tournament bracket/bye/draw-replay/no-show logic, battle timing and hidden scores |
 | Glicko-2 in SQL | **Cross-checked** against the TypeScript version on three vectors |
-| Chess rules wrapper (`src/lib/chess/engine.ts`) | Tests written, **not run** (chess.js unavailable in the sandbox) |
+| Chess rules wrapper, premove and board-editor helpers (`src/lib/chess/`) | Tests written, **not run** (chess.js unavailable in the sandbox); CI runs them |
 | Lesson and opening data (`src/content/`) | Positions checked by hand and by tests that **have not been run**; the CI job validates every position and answer with chess.js |
-| Board, local game, online lobby and game page, computer play, analysis, puzzles, lessons, opening explorer, friends, messages, profiles, leaderboards, settings, sign-in | Written and type-checked against hand-written stubs; **never executed or viewed in a browser** |
+| Board (incl. premoves), local game, online lobby and game page, computer play (incl. custom start positions), analysis, puzzles, lessons, opening explorer, friends, messages, profiles, leaderboards, settings, sign-in, and the new pages: More, missions, archive, statistics, practice, tournaments, puzzle battle, board editor, moderation | Written and type-checked against hand-written stubs; **never executed or viewed in a browser** |
 | `make-move` Edge Function (server-side move validation with chess.js) | Written, **never run or deployed** |
 | Stockfish integration | Written; **never run**. The copy script and the exact build filenames of the `stockfish` package are unverified |
 
 ### Features
 
-Built (untested in a browser unless noted above): local two-player game with clocks, resign, draw offers, takebacks; online play with matchmaking, private rooms and links, challenges, rematch, spectating public games, draw offers, abort, reconnection and abandonment handling; computer play at six levels; post-game analysis with evaluation graph, mistake/blunder/missed-win labels, better-move suggestions and free variation exploring; puzzles with hints, themes, streak, daily puzzle and server-checked rating; nine interactive lessons; opening explorer; friends, requests, presence, messages, notifications, block and report; leaderboards (global, friends, weekly, monthly, per time control, puzzles); XP, levels, daily streak, achievements; settings (theme, five board colours, piece style, sound, animations, legal-move dots, profile edit, account deletion); guest play without an account.
+Built (untested in a browser unless noted above): local two-player game with clocks, resign, draw offers, takebacks; online play with matchmaking, private rooms and links, challenges, rematch, spectating public games, draw offers, abort, reconnection and abandonment handling; **premoves** (queue a move on the opponent's turn; played if still legal, right-click or Esc cancels); computer play at six levels, optionally from a custom position; post-game analysis with evaluation graph, mistake/blunder/missed-win labels, better-move suggestions and free variation exploring; **practise your mistakes** (save your own mistakes from an analysed game and replay them); puzzles with hints, themes, streak, daily puzzle and server-checked rating; **puzzle battle** (asynchronous head-to-head, same puzzles, 3-minute server-timed runs, hidden scores until both finish); nine interactive lessons; opening explorer; **board editor** with FEN import/export and legality checks; **tournaments** (single-elimination for 4/8/16 players, rating-based seeding, byes, replay on draw, server-created games); friends, requests, presence, messages, notifications, block and report; **game archive** with filters and bookmarks; **statistics** with rating-history charts; leaderboards (global, friends, weekly, monthly, per time control, puzzles); XP, levels, daily streak, **daily missions**, achievements; **privacy and notification settings** enforced in the database (who may challenge or message you, hide presence, hide stats, mute notification kinds); **moderation** (reports queue, resolve, timed suspensions with an audit log; admins only); settings (theme, five board colours, piece style, sound, animations, legal-move dots, language, profile edit, account deletion); guest play without an account.
 
-**Not built:** board editor, tournaments, daily missions, game bookmarks and archive search, detailed statistics charts, practice-your-mistakes, premoves, puzzle battle, language settings, privacy and notification preference screens, a moderation dashboard (reports are stored; nothing reads them yet), OAuth provider setup (the buttons call Supabase; you must enable the providers), email templates.
+**Language support is partial:** menus, the More page and the new settings sections are translated into Spanish, French and German (hand-written, not reviewed by native speakers). Everything else is English.
+
+**Not built / known gaps:** OAuth provider setup (the buttons call Supabase; you must enable the providers), email templates, a CAPTCHA, IP-based rate limiting. Tournaments have no Swiss/arena format and no scheduled start (the organiser starts them); if a player deletes their account mid-tournament their unfinished match can stall until the game's clock ends it. Puzzle battles are not rating-bearing, and solutions are publicly readable like all puzzles. Missions use UTC days. Premoves are on online games only (not Computer or local play).
+
+**Making yourself a moderator:** run in the SQL editor `insert into public.admins (user_id) values ('<your user uuid>');`. The browser can never read or write that table.
 
 ## Quick start
 
@@ -39,7 +44,7 @@ Local play (`/play`), lessons, openings, and computer play work with no backend.
 ## Supabase setup
 
 1. Create a project at <https://supabase.com> (or run `supabase start` locally).
-2. Apply the migrations **in order**: `supabase/migrations/0001_schema.sql`, `0002_multiplayer.sql`, `0003_puzzles_lessons.sql` (SQL editor, or `supabase db push`).
+2. Apply the migrations **in order**: `supabase/migrations/0001_schema.sql`, `0002_multiplayer.sql`, `0003_puzzles_lessons.sql`, `0004_extras.sql` (SQL editor, or `supabase db push`).
 3. Put the project URL and the anon/publishable key in `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 4. Authentication: enable Email, and optionally Google and GitHub. Add your site URL and `http://localhost:5173` to the allowed redirect URLs.
 5. Deploy the move-validation function (online games cannot work without it):
@@ -50,6 +55,7 @@ Local play (`/play`), lessons, openings, and computer play work with no backend.
 6. Schedule the sweeper so abandoned games finish. In the SQL editor with pg_cron enabled:
    ```sql
    select cron.schedule('sweep-games', '* * * * *', 'select public.sweep_games()');
+   select cron.schedule('sweep-battles', '*/10 * * * *', 'select public.sweep_battles()');
    ```
 7. Realtime is enabled on `games`, `moves`, `messages`, `notifications` by the migration.
 
@@ -94,7 +100,7 @@ Database tests (scratch PostgreSQL, not a real Supabase project):
 createdb checkmate_test
 psql -v ON_ERROR_STOP=1 -d checkmate_test -f supabase/tests/supabase_stub.sql
 for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d checkmate_test -f $f; done
-for t in rls multiplayer puzzles; do psql -v ON_ERROR_STOP=1 -d checkmate_test -f supabase/tests/$t.test.sql; done
+for t in rls multiplayer puzzles extras; do psql -v ON_ERROR_STOP=1 -d checkmate_test -f supabase/tests/$t.test.sql; done
 ```
 
 Every line prints `PASS`; a failure aborts with an error.
@@ -123,7 +129,7 @@ src/lib/chess/          chess.js wrapper (outcomes, legal targets, timeout adjud
 src/lib/engine/         Stockfish worker client, UCI parsing, analysis
 src/lib/online.ts       Typed client for the multiplayer database functions and make-move
 src/content/            Lessons and openings
-src/pages/              Home, Play, Lobby, Game, Computer, Analysis, Puzzles, Learn, Openings, Friends, Profile, Leaderboard, Settings, Login
+src/pages/              Home, Play, Lobby, Game, Computer, Analysis, Puzzles, Learn, Openings, Friends, Profile, Leaderboard, Settings, Login, More, Missions, Archive, Stats, Practice, Tournaments, PuzzleBattle, Editor, Moderation
 supabase/migrations/    Schema, RLS, multiplayer, ratings, puzzles
 supabase/functions/     make-move Edge Function
 supabase/tests/         SQL behaviour tests

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { useT } from '../lib/i18n'
 import { useSettings } from '../lib/settings'
 import { backendConfigured, supabase } from '../lib/supabase'
 import { Logo } from './Logo'
 
 const NAV = [
-  { to: '/online', label: 'Play', icon: '♞' },
-  { to: '/computer', label: 'Computer', icon: '⚙' },
-  { to: '/puzzles', label: 'Puzzles', icon: '✦' },
-  { to: '/learn', label: 'Learn', icon: '♗' },
-  { to: '/leaderboard', label: 'Ranks', icon: '★' },
-  { to: '/friends', label: 'Friends', icon: '☺' },
+  { to: '/online', key: 'nav.play', icon: '♞' },
+  { to: '/computer', key: 'nav.computer', icon: '⚙' },
+  { to: '/puzzles', key: 'nav.puzzles', icon: '✦' },
+  { to: '/learn', key: 'nav.learn', icon: '♗' },
+  { to: '/leaderboard', key: 'nav.ranks', icon: '★' },
+  { to: '/friends', key: 'nav.friends', icon: '☺' },
+  { to: '/more', key: 'nav.more', icon: '☰' },
 ]
 
 function ThemeToggle() {
@@ -32,6 +34,7 @@ export function Layout() {
   const { user, signOut, loading } = useAuth()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  const t = useT()
 
   // presence heartbeat for the "online" dot on friends lists
   const uid = user?.id
@@ -63,7 +66,7 @@ export function Layout() {
                   }`
                 }
               >
-                {n.label}
+                {t(n.key)}
               </NavLink>
             ))}
           </nav>
@@ -122,7 +125,7 @@ export function Layout() {
 
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-ink-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-ink-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:hidden"
       >
         {NAV.map((n) => (
           <NavLink
@@ -135,7 +138,7 @@ export function Layout() {
             <span className="text-lg leading-none" aria-hidden>
               {n.icon}
             </span>
-            {n.label}
+            {t(n.key)}
           </NavLink>
         ))}
       </nav>

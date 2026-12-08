@@ -3,6 +3,8 @@ import { setSoundEnabled } from './sound'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type PieceStyle = 'classic' | 'outline'
+export type Lang = 'en' | 'es' | 'fr' | 'de'
+export const LANGS: Record<Lang, string> = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch' }
 
 export const BOARD_THEMES = {
   emerald: { label: 'Emerald', light: '#eeeed2', dark: '#769656' },
@@ -20,6 +22,7 @@ export interface Settings {
   sound: boolean
   animations: boolean
   showLegalMoves: boolean
+  language: Lang
 }
 
 const DEFAULTS: Settings = {
@@ -29,6 +32,7 @@ const DEFAULTS: Settings = {
   sound: true,
   animations: true,
   showLegalMoves: true,
+  language: 'en',
 }
 
 const KEY = 'checkmate.settings'
@@ -43,6 +47,7 @@ function load(): Settings {
       sound: typeof raw.sound === 'boolean' ? raw.sound : DEFAULTS.sound,
       animations: typeof raw.animations === 'boolean' ? raw.animations : DEFAULTS.animations,
       showLegalMoves: typeof raw.showLegalMoves === 'boolean' ? raw.showLegalMoves : DEFAULTS.showLegalMoves,
+      language: raw.language && raw.language in LANGS ? raw.language : DEFAULTS.language,
     }
   } catch {
     return DEFAULTS

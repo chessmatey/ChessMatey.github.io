@@ -4,6 +4,7 @@ import { Chess, type Color, type Square } from 'chess.js'
 import { Board } from '../components/Board'
 import { ClockFace } from '../components/ClockFace'
 import { MoveList } from '../components/MoveList'
+import { resolvePremove, type Premove } from '../lib/chess/premove'
 import { START_FEN, checkedKingSquare, describeOutcome, tryMove, type EndReason, type PromotionPiece } from '../lib/chess/engine'
 import { useAuth } from '../lib/auth'
 import {
@@ -33,6 +34,8 @@ export default function Game() {
   const [showResult, setShowResult] = useState(true)
   const [copied, setCopied] = useState<string | null>(null)
   const claimedRef = useRef(false)
+  const [premove, setPremove] = useState<Premove | null>(null)
+  const [bookmarked, setBookmarked] = useState(false)
 
   const me = user?.id ?? null
   const myColor: Color | null = game ? (me === game.white_id ? 'w' : me === game.black_id ? 'b' : null) : null
@@ -167,6 +170,44 @@ export default function Game() {
     void loadAll()
   }
 
+  // A queued premove is played as soon as it is our turn, if it is still legal; otherwise it is dropped.
+  const gameFen = game?.fen
+  const gameStatus = game?.status
+  useEffect(() => {
+    if (!premove) return
+    if (!game || gameStatus !== 'active' || !myColor) {
+      setPremove(null)
+      return
+    }
+    if (turn !== myColor) return
+    const pending = premove
+    setPremove(null)
+    const real = resolvePremove(game.fen, pending)
+    if (real) void onMove(real.from, real.to, real.promotion)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameFen, gameStatus, premove])
+
+  // Bookmarks (finished games only, signed-in players and spectators alike).
+  const finished = game?.status === 'finished'
+  useEffect(() => {
+    if (!supabase || !me || !finished) return
+    void supabase.from('game_bookmarks').select('game_id').eq('game_id', id).eq('user_id', me).maybeSingle()
+      .then(({ data }: { data: unknown }) => setBookmarked(Boolean(data)))
+  }, [id, me, finished])
+
+  const toggleBookmark = () => run(async () => {
+    if (!supabase || !me) throw new Error('not_signed_in')
+    if (bookmarked) {
+      const { error } = await supabase.from('game_bookmarks').delete().eq('game_id', id).eq('user_id', me)
+      if (error) throw new Error(error.message)
+      setBookmarked(false)
+    } else {
+      const { error } = await supabase.from('game_bookmarks').insert({ game_id: id, user_id: me })
+      if (error) throw new Error(error.message)
+      setBookmarked(true)
+    }
+  })
+
   const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text)
@@ -241,6 +282,10 @@ export default function Game() {
             lastMove={lastMove}
             checkSquare={checkSquare}
             onMove={onMove}
+            premoveColor={active && myColor && live ? myColor : null}
+            premove={premove}
+            onPremove={(from, to, promotion) => setPremove({ from, to, promotion })}
+            onClearPremove={() => setPremove(null)}
           />
           {outcome && showResult && (
             <div className="absolute inset-0 z-50 flex items-center justify-center rounded-xl bg-ink-950/70 p-4 backdrop-blur-sm" role="dialog" aria-label="Game result">
@@ -264,7 +309,7 @@ export default function Game() {
                 )}
                 {game.rated && game.white_rating_after == null && <p className="mt-3 text-xs text-ink-400">This game didn't affect ratings (too short, or too many games against the same opponent).</p>}
                 <div className="mt-5 grid gap-2">
-                  {myColor && opponentId && (
+                  {myColor && opponentId && !game.tournament_id && (
                     <button
                       className="btn-primary"
                       onClick={() => run(async () => {
@@ -275,6 +320,7 @@ export default function Game() {
                       Rematch
                     </button>
                   )}
+                  {game.tournament_id && <Link to={`/tournaments/${game.tournament_id}`} className="btn-primary">Back to tournament</Link>}
                   <button className="btn-secondary" onClick={() => setShowResult(false)}>Review game</button>
                   <button className="btn-secondary" onClick={() => copy(window.location.href, 'share')}>{copied === 'share' ? 'Link copied' : 'Share game link'}</button>
                   <Link to="/online" className="btn-secondary">Back to lobby</Link>
@@ -337,6 +383,18 @@ export default function Game() {
               <button className="btn-danger col-span-2" onClick={() => { if (window.confirm('Resign this game?')) void run(() => resign(id)) }}>Resign</button>
             )}
           </div>
+        )}
+
+        {premove && (
+          <p className="card !p-3 text-sm" role="status">
+            Premove queued: {premove.from}→{premove.to}. Right-click or press Esc to cancel.
+          </p>
+        )}
+
+        {finished && me && (
+          <button className="btn-secondary w-full" onClick={toggleBookmark} aria-pressed={bookmarked}>
+            {bookmarked ? '★ Bookmarked' : '☆ Bookmark this game'}
+          </button>
         )}
 
         {outcome && !showResult && (

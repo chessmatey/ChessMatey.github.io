@@ -147,7 +147,7 @@ select pg_temp.must_fail($$insert into public.messages (sender_id, recipient_id,
 
 -- ── private settings ──
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
-update public.user_settings set settings = '{"theme":"dark"}' where user_id = '00000000-0000-0000-0000-00000000000a';
+update public.user_settings set settings = '{"language":"de"}' where user_id = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
 select pg_temp.expect((select count(*) from public.user_settings), 1, 'users only see their own settings');
 

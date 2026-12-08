@@ -27,6 +27,7 @@ export interface GameRow {
   created_by: string | null
   white_seen_at: string | null
   black_seen_at: string | null
+  tournament_id?: string | null
 }
 export interface MoveRow {
   ply: number
@@ -55,6 +56,34 @@ const MESSAGES: Record<string, string> = {
   too_many_challenges: 'You have sent too many challenges. Try again later.',
   cannot_challenge: "You can't challenge this player.",
   invalid_opponent: 'That player could not be found.',
+  recipient_not_accepting_challenges: 'That player is not accepting challenges.',
+  recipient_accepts_friends_only: 'That player only accepts challenges from friends.',
+  recipient_not_accepting_messages: 'That player is not accepting messages.',
+  account_suspended: 'Your account is suspended. You can still finish games in progress.',
+  not_authorised: 'You do not have access to that.',
+  mission_not_complete: 'Finish the mission first.',
+  already_claimed: 'You already claimed that reward today.',
+  unknown_mission: 'That mission does not exist.',
+  too_many_bookmarks: 'You have reached the limit of 500 bookmarks.',
+  too_many_saved_mistakes: 'You have 300 saved positions. Practise or delete some first.',
+  tournament_not_found: 'That tournament was not found, or you cannot do that.',
+  tournament_not_open: 'That tournament is not open for sign-up.',
+  tournament_full: 'That tournament is full.',
+  already_joined: 'You are already in this tournament.',
+  creator_cannot_leave: 'The organiser cannot leave. Cancel the tournament instead.',
+  need_two_players: 'A tournament needs at least two players to start.',
+  too_many_tournaments: 'You already have two running tournaments.',
+  invalid_name: 'Names must be 3 to 40 characters.',
+  invalid_size: 'Choose 4, 8 or 16 players.',
+  battle_not_found: 'That battle was not found, or the code was already used.',
+  cannot_join_own_battle: "You can't join your own battle.",
+  battle_not_active: 'This battle has not started yet.',
+  run_already_started: 'You already played your run in this battle.',
+  run_not_started: 'Start your run first.',
+  wrong_puzzle_index: 'That answer was out of order.',
+  too_many_battles: 'You already have 3 open battles.',
+  not_enough_puzzles: 'Not enough puzzles have been imported yet.',
+  invalid_settings: 'Those settings could not be saved.',
 }
 
 export function friendlyError(message: string | undefined): string {
@@ -68,7 +97,7 @@ function client() {
   return supabase
 }
 
-async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await client().rpc(fn, args)
   if (error) throw new Error(friendlyError(error.message))
   return data as T

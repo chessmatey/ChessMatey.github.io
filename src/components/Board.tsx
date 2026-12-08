@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { FILES, legalTargets, squareName, type PromotionPiece, type Target } from '../lib/chess/engine'
+import { premoveTargets } from '../lib/chess/premove'
 import { BOARD_THEMES, useSettings } from '../lib/settings'
 
 const FILLED: Record<PieceSymbol, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
@@ -15,6 +16,13 @@ export interface BoardProps {
   lastMove?: { from: Square; to: Square } | null
   checkSquare?: Square | null
   onMove: (from: Square, to: Square, promotion?: PromotionPiece) => void
+  /** If set, this colour may queue a premove while it is the opponent's turn. */
+  premoveColor?: Color | null
+  /** The currently queued premove, shown on the board. */
+  premove?: { from: Square; to: Square } | null
+  onPremove?: (from: Square, to: Square, promotion?: PromotionPiece) => void
+  /** Called when the person cancels a queued premove (right click or Escape). */
+  onClearPremove?: () => void
 }
 
 interface DragState {
@@ -41,13 +49,13 @@ function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; s
   )
 }
 
-export function Board({ fen, orientation, movableColor, lastMove, checkSquare, onMove }: BoardProps) {
+export function Board({ fen, orientation, movableColor, lastMove, checkSquare, onMove, premoveColor, premove, onPremove, onClearPremove }: BoardProps) {
   const { settings } = useSettings()
   const theme = BOARD_THEMES[settings.boardTheme]
   const boardRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<Square | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
-  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null)
+  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square; premove?: boolean } | null>(null)
   const droppedRef = useRef(false)
 
   const chess = useMemo(() => new Chess(fen), [fen])
@@ -66,12 +74,28 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
   })
 
   const canMoveColor = (c: Color) => c === turn && (movableColor === 'both' || movableColor === c)
+  // Premoves are only for the side that is waiting for the opponent to move.
+  const canPremove = (c: Color) => !!onPremove && premoveColor === c && c !== turn
 
   const targets = useMemo<Map<Square, Target>>(() => {
     const from = drag?.from ?? selected
     if (!from) return new Map()
+    const piece = chess.get(from)
+    if (piece && premoveColor === piece.color && piece.color !== turn && onPremove) {
+      return new Map(premoveTargets(fen, from).map((t) => [t.to, t]))
+    }
     return new Map(legalTargets(chess, from).map((t) => [t.to, t]))
-  }, [chess, selected, drag?.from])
+  }, [chess, fen, turn, premoveColor, onPremove, selected, drag?.from])
+
+  // Escape cancels a queued premove.
+  useEffect(() => {
+    if (!premove || !onClearPremove) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClearPremove()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [premove, onClearPremove])
 
   const squareFromPoint = (clientX: number, clientY: number): Square | null => {
     const rect = boardRef.current?.getBoundingClientRect()
@@ -83,19 +107,30 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
   }
 
   const attemptMove = (from: Square, to: Square) => {
-    const t = new Map(legalTargets(chess, from).map((x) => [x.to, x])).get(to)
+    const piece = chess.get(from)
+    const isPremove = !!piece && canPremove(piece.color)
+    const t = (isPremove ? targets : new Map(legalTargets(chess, from).map((x) => [x.to, x]))).get(to)
     if (!t) return false
     if (t.promotion) {
-      setPendingPromotion({ from, to })
+      setPendingPromotion({ from, to, premove: isPremove })
       setSelected(null)
       return true
     }
-    onMove(from, to)
+    if (isPremove) {
+      onPremove?.(from, to)
+      setSelected(null)
+    } else {
+      onMove(from, to)
+    }
     return true
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (pendingPromotion || e.button > 0) return
+    if (pendingPromotion) return
+    if (e.button > 0) {
+      if (e.button === 2 && premove) onClearPremove?.()
+      return
+    }
     const sq = squareFromPoint(e.clientX, e.clientY)
     if (!sq) return
     const piece = chess.get(sq)
@@ -104,7 +139,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
       attemptMove(selected, sq) // click-to-move: the piece slides, so animation stays on
       return
     }
-    if (piece && canMoveColor(piece.color)) {
+    if (piece && (canMoveColor(piece.color) || canPremove(piece.color))) {
       setSelected(sq)
       setDrag({ from: sq, piece, x: e.clientX, y: e.clientY, moved: false })
       boardRef.current?.setPointerCapture(e.pointerId)
@@ -136,7 +171,8 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
 
   const choosePromotion = (p: PromotionPiece) => {
     if (!pendingPromotion) return
-    onMove(pendingPromotion.from, pendingPromotion.to, p)
+    if (pendingPromotion.premove) onPremove?.(pendingPromotion.from, pendingPromotion.to, p)
+    else onMove(pendingPromotion.from, pendingPromotion.to, p)
     setPendingPromotion(null)
   }
 
@@ -158,6 +194,12 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={() => setDrag(null)}
+        onContextMenu={(e) => {
+          if (premove) {
+            e.preventDefault()
+            onClearPremove?.()
+          }
+        }}
       >
         {ranks.map((rank, row) =>
           fileIdx.map((f, col) => {
@@ -190,6 +232,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
               >
                 {isLast && <div className="absolute inset-0 bg-yellow-300/45" />}
                 {selected === sq && <div className="absolute inset-0 bg-sky-400/45" />}
+                {premove && (premove.from === sq || premove.to === sq) && <div className="absolute inset-0 bg-rose-500/45" data-premove />}
                 {isCheck && (
                   <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(239,68,68,.95) 0%, rgba(239,68,68,.55) 45%, transparent 72%)' }} />
                 )}
@@ -246,7 +289,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
                 onClick={() => choosePromotion(p)}
                 aria-label={`Promote to ${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[p]}`}
                 className="flex h-16 w-16 items-center justify-center rounded-xl bg-ink-100 text-5xl transition hover:bg-gold-300 dark:bg-ink-700 dark:hover:bg-gold-500"
-                style={{ color: chess.turn() === 'w' ? '#fff' : '#10131f', WebkitTextStroke: '1.2px #10131f' }}
+                style={{ color: (pendingPromotion.premove ? premoveColor : chess.turn()) === 'b' ? '#10131f' : '#fff', WebkitTextStroke: '1.2px #10131f' }}
               >
                 {FILLED[p] + TEXT_VARIANT}
               </button>

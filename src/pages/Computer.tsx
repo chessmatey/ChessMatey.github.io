@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Chess, type Color, type Move, type Square } from 'chess.js'
 import { Board } from '../components/Board'
 import { ClockFace } from '../components/ClockFace'
@@ -19,6 +19,18 @@ type Phase = 'setup' | 'playing' | 'over'
 
 export default function Computer() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  // Optional custom start position (from the board editor): ignored unless it is a legal, unfinished position.
+  const startFen = useMemo(() => {
+    const f = params.get('fen')
+    if (!f) return START_FEN
+    try {
+      const c = new Chess(f)
+      return getOutcome(c) ? START_FEN : c.fen()
+    } catch {
+      return START_FEN
+    }
+  }, [params])
   const chessRef = useRef(new Chess())
   const engineRef = useRef<StockfishClient | null>(null)
   const tokenRef = useRef(0)
@@ -121,7 +133,7 @@ export default function Computer() {
     setLoadingEngine(false)
     tokenRef.current++
     const color: Color = colorChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : colorChoice
-    chessRef.current = new Chess()
+    chessRef.current = new Chess(startFen)
     snapshots.current = [initialClock(activeTc?.baseSeconds ?? 0)]
     setUserColor(color)
     setMoves([]); setViewIndex(0); setOutcome(null); setThinking(false); setShowResult(true)
@@ -154,7 +166,7 @@ export default function Computer() {
   const resign = () => finish({ result: userColor === 'w' ? 'black' : 'white', reason: 'resignation' })
 
   const analyse = () => {
-    const chess = new Chess()
+    const chess = new Chess(startFen)
     moves.forEach((m) => chess.move(m.san))
     chess.setHeader('Event', 'CHECKMATE vs computer')
     chess.setHeader('White', userColor === 'w' ? 'You' : `Stockfish (${level.label})`)
@@ -163,7 +175,7 @@ export default function Computer() {
     navigate('/analysis')
   }
 
-  const fens = useMemo(() => [START_FEN, ...moves.map((m) => m.after)], [moves])
+  const fens = useMemo(() => [startFen, ...moves.map((m) => m.after)], [startFen, moves])
   const live = viewIndex === moves.length
   const shownFen = fens[Math.min(viewIndex, fens.length - 1)]
   const shownMove = viewIndex > 0 ? moves[viewIndex - 1] : null
@@ -205,6 +217,7 @@ export default function Computer() {
             <div>
               <h1 className="font-display text-2xl font-bold">Play the computer</h1>
               <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">Powered by the real Stockfish engine, running in your browser. Nothing is sent to a server.</p>
+              {startFen !== START_FEN && <p className="mt-2 rounded-lg bg-gold-300/25 px-3 py-2 text-xs font-medium">Custom position from the board editor. <button className="underline" onClick={() => navigate('/computer')}>Use the normal start instead</button></p>}
             </div>
             <div>
               <span className="label">Difficulty</span>

@@ -20,6 +20,17 @@ const Openings = lazy(() => import('./pages/Openings'))
 const Leaderboard = lazy(() => import('./pages/Leaderboard'))
 const Friends = lazy(() => import('./pages/Friends'))
 const Profile = lazy(() => import('./pages/Profile'))
+const More = lazy(() => import('./pages/More'))
+const Missions = lazy(() => import('./pages/Missions'))
+const Archive = lazy(() => import('./pages/Archive'))
+const Stats = lazy(() => import('./pages/Stats'))
+const Practice = lazy(() => import('./pages/Practice'))
+const Editor = lazy(() => import('./pages/Editor'))
+const Moderation = lazy(() => import('./pages/Moderation'))
+const Tournaments = lazy(() => import('./pages/Tournaments'))
+const TournamentView = lazy(() => import('./pages/TournamentView'))
+const BattleLobby = lazy(() => import('./pages/PuzzleBattle').then((m) => ({ default: m.BattleLobby })))
+const PuzzleBattle = lazy(() => import('./pages/PuzzleBattle'))
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null }
@@ -73,6 +84,17 @@ export default function App() {
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="friends" element={<Friends />} />
             <Route path="u/:username" element={<Profile />} />
+            <Route path="more" element={<More />} />
+            <Route path="missions" element={<Missions />} />
+            <Route path="archive" element={<Archive />} />
+            <Route path="stats" element={<Stats />} />
+            <Route path="practice" element={<Practice />} />
+            <Route path="editor" element={<Editor />} />
+            <Route path="moderation" element={<Moderation />} />
+            <Route path="tournaments" element={<Tournaments />} />
+            <Route path="tournaments/:id" element={<TournamentView />} />
+            <Route path="battle" element={<BattleLobby />} />
+            <Route path="battle/:id" element={<PuzzleBattle />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
