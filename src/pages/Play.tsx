@@ -171,7 +171,7 @@ export default function Play() {
   const copyPgn = async () => {
     const chess = new Chess()
     moves.forEach((m) => chess.move(m.san))
-    chess.setHeader('Event', 'CHECKMATE local game')
+    chess.setHeader('Event', 'chessmate local game')
     chess.setHeader('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'))
     if (outcome) chess.setHeader('Result', outcome.result === 'white' ? '1-0' : outcome.result === 'black' ? '0-1' : '1/2-1/2')
     try {

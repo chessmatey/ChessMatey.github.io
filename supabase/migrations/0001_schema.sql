@@ -1,4 +1,4 @@
--- CHECKMATE database schema.
+-- chessmate database schema.
 -- Design rule: clients can READ what they are allowed to see, but all game, rating,
 -- XP and progress WRITES go through Edge Functions using the service role (which
 -- bypasses RLS). Browsers never decide a result or a rating.

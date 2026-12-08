@@ -50,7 +50,7 @@ export function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/85 backdrop-blur dark:border-ink-800 dark:bg-ink-950/85">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
-          <Link to="/" aria-label="CHECKMATE home">
+          <Link to="/" aria-label="chessmate home">
             <Logo />
           </Link>
           <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Main">

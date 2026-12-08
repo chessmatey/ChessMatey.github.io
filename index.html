@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CHECKMATE - play chess, solve puzzles, learn and climb the rankings." />
+    <meta name="description" content="chessmate - play chess, solve puzzles, learn and climb the rankings." />
     <meta name="theme-color" content="#0b0f1c" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,11 +12,11 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>CHECKMATE - Play Chess</title>
+    <title>chessmate - Play Chess</title>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
-        var s = JSON.parse(localStorage.getItem('checkmate.settings') || '{}');
+        var s = JSON.parse(localStorage.getItem('chessmate.settings') || '{}');
         var dark = s.theme === 'dark' || ((!s.theme || s.theme === 'system') && matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.classList.add('dark');
       } catch (e) {}

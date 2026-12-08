@@ -168,7 +168,7 @@ export default function Computer() {
   const analyse = () => {
     const chess = new Chess(startFen)
     moves.forEach((m) => chess.move(m.san))
-    chess.setHeader('Event', 'CHECKMATE vs computer')
+    chess.setHeader('Event', 'chessmate vs computer')
     chess.setHeader('White', userColor === 'w' ? 'You' : `Stockfish (${level.label})`)
     chess.setHeader('Black', userColor === 'b' ? 'You' : `Stockfish (${level.label})`)
     try { sessionStorage.setItem(ANALYSIS_KEY, chess.pgn()) } catch { /* analysis page will ask for a PGN instead */ }

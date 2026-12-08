@@ -12,7 +12,7 @@ import { backendConfigured, supabase } from '../lib/supabase'
 type Status = 'loading' | 'empty' | 'playing' | 'solved' | 'failed' | 'error'
 interface Result { before: number; after: number }
 
-const BEST_KEY = 'checkmate.puzzle.bestStreak'
+const BEST_KEY = 'chessmate.puzzle.bestStreak'
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0 } catch { return 0 } }
 
 export default function Puzzles() {
