@@ -1,0 +1,73 @@
+// Runtime smoke test for the PRODUCTION build (run after `npm run build`, with `vite preview` serving it).
+// It loads every page in headless Chromium and fails on any uncaught error or blank page, then plays
+// scholar's mate by clicking squares. This is what catches "white page" bugs that typecheck and unit
+// tests cannot. Usage: node scripts/smoke.mjs [baseUrl]
+import { chromium } from 'playwright'
+
+const base = process.argv[2] ?? 'http://localhost:4173'
+const routes = [
+  '/', '/play', '/computer', '/puzzles', '/learn', '/leaderboard', '/friends', '/openings', '/editor',
+  '/settings', '/more', '/login', '/analysis', '/missions', '/archive', '/stats', '/practice',
+  '/tournaments', '/battle', '/moderation', '/online', '/definitely-not-a-page',
+]
+// Third-party network noise is not an app bug (fonts, sandboxes without internet).
+const ignorable = (t) => /fonts\.(googleapis|gstatic)|ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|BLOCKED)|net::/i.test(t)
+
+const browser = await chromium.launch()
+let failures = 0
+const fail = (msg) => { failures++; console.log('  FAIL ' + msg) }
+
+for (const dark of [false, true]) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: dark ? 'dark' : 'light' })
+  for (const route of routes) {
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push('uncaught: ' + (e.stack || e.message).split('\n').slice(0, 4).join(' / ')))
+    page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text())) errors.push('console: ' + m.text().slice(0, 300)) })
+    page.on('requestfailed', (r) => { if (!ignorable(r.url() + r.failure()?.errorText)) errors.push('request failed: ' + r.url()) })
+    page.on('response', (r) => { if (r.status() >= 400 && !ignorable(r.url())) errors.push(`HTTP ${r.status()}: ${r.url()}`) })
+    let text = ''
+    try {
+      await page.goto(base + route, { waitUntil: 'load', timeout: 30000 })
+      await page.waitForFunction(() => (document.getElementById('root')?.innerText ?? '').trim().length > 20, null, { timeout: 15000 }).catch(() => {})
+      text = (await page.evaluate(() => document.getElementById('root')?.innerText ?? '')).trim()
+    } catch (e) { errors.push('navigation: ' + e.message) }
+    const crashed = /Something went wrong|could not start/i.test(text)
+    const blank = text.length < 20
+    console.log(`${dark ? 'dark ' : 'light'} ${route.padEnd(24)} ${blank ? 'BLANK' : crashed ? 'CRASH' : 'ok   '} ${text.length} chars  "${text.replace(/\s+/g, ' ').slice(0, 70)}"`)
+    if (blank) fail(`${route}: blank page`)
+    if (crashed) fail(`${route}: crash screen: ${text.replace(/\s+/g, ' ').slice(0, 300)}`)
+    for (const e of errors) fail(`${route}: ${e}`)
+    await page.close()
+  }
+  await ctx.close()
+}
+
+// Play scholar's mate with real clicks on the real chess.js engine.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(base + '/play', { waitUntil: 'load' })
+  await page.getByRole('button', { name: 'Start game' }).click()
+  const click = async (sq) => {
+    const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await page.waitForTimeout(100)
+  }
+  try {
+    for (const [a, b] of [['e2', 'e4'], ['e7', 'e5'], ['f1', 'c4'], ['b8', 'c6'], ['d1', 'h5'], ['g8', 'f6'], ['h5', 'f7']]) {
+      await click(a); await click(b)
+    }
+    await page.waitForTimeout(400)
+    const body = await page.evaluate(() => document.body.innerText)
+    if (/checkmate/i.test(body)) console.log('game: scholar\'s mate reached checkmate ok')
+    else fail('game: checkmate was not reached; page says: ' + body.replace(/\s+/g, ' ').slice(0, 300))
+  } catch (e) { fail('game: ' + e.message) }
+  for (const e of errors) fail('game: uncaught ' + e)
+  await page.close()
+}
+
+await browser.close()
+console.log(failures ? `\nSMOKE TEST FAILED (${failures} problems)` : '\nSMOKE TEST PASSED')
+process.exit(failures ? 1 : 0)

@@ -24,6 +24,25 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>chessmatey needs JavaScript. Please enable it and reload.</noscript>
+    <script>
+      // Safety net: if the app never draws anything (a script failed to load or crashed before
+      // React started), show the reason instead of a blank white page.
+      (function () {
+        var problems = [];
+        window.addEventListener('error', function (e) { problems.push(e.message || 'script failed to load'); }, true);
+        window.addEventListener('unhandledrejection', function (e) { problems.push(String((e.reason && e.reason.message) || e.reason)); });
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          var box = document.createElement('div');
+          box.setAttribute('style', 'font:16px system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;color:#111');
+          var h = document.createElement('h1'); h.textContent = 'chessmatey could not start'; box.appendChild(h);
+          var p = document.createElement('p'); p.textContent = 'Please reload. If this keeps happening, send this message: ' + (problems.join(' | ') || 'no error was reported (the app script may not have loaded)'); box.appendChild(p);
+          root.appendChild(box);
+        }, 4000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
