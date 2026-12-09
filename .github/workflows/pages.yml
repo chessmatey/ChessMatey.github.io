@@ -58,3 +58,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    name: Verify the live site
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          npm install --no-save playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Smoke test the deployed URL (waits for the CDN to serve the new build)
+        run: |
+          for i in $(seq 1 12); do
+            curl -sf https://chessmatey.github.io/ | grep -q "/assets/" && break
+            echo "waiting for the built site to appear ($i)"; sleep 10
+          done
+          curl -s https://chessmatey.github.io/ | head -c 1500
+          echo
+          node scripts/smoke.mjs https://chessmatey.github.io

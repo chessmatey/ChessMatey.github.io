@@ -25,7 +25,8 @@ for (const dark of [false, true]) {
     page.on('pageerror', (e) => errors.push('uncaught: ' + (e.stack || e.message).split('\n').slice(0, 4).join(' / ')))
     page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text())) errors.push('console: ' + m.text().slice(0, 300)) })
     page.on('requestfailed', (r) => { if (!ignorable(r.url() + r.failure()?.errorText)) errors.push('request failed: ' + r.url()) })
-    page.on('response', (r) => { if (r.status() >= 400 && !ignorable(r.url())) errors.push(`HTTP ${r.status()}: ${r.url()}`) })
+    // GitHub Pages answers deep links with its 404.html fallback (status 404, same app), so the page document itself is exempt.
+    page.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() !== 'document' && !ignorable(r.url())) errors.push(`HTTP ${r.status()}: ${r.url()}`) })
     let text = ''
     try {
       await page.goto(base + route, { waitUntil: 'load', timeout: 30000 })
