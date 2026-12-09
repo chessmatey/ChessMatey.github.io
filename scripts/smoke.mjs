@@ -11,6 +11,9 @@ const routes = [
   '/tournaments', '/battle', '/moderation', '/online', '/definitely-not-a-page',
 ]
 // Third-party network noise is not an app bug (fonts, sandboxes without internet).
+const live = base.startsWith('https://')
+// On GitHub Pages a deep link is answered by 404.html (status 404, same app); Chromium logs that status as a console error.
+const isPagesFallbackLog = (t) => live && /Failed to load resource: the server responded with a status of 404/.test(t)
 const ignorable = (t) => /fonts\.(googleapis|gstatic)|ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|BLOCKED)|net::/i.test(t)
 
 const browser = await chromium.launch()
@@ -23,7 +26,7 @@ for (const dark of [false, true]) {
     const page = await ctx.newPage()
     const errors = []
     page.on('pageerror', (e) => errors.push('uncaught: ' + (e.stack || e.message).split('\n').slice(0, 4).join(' / ')))
-    page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text())) errors.push('console: ' + m.text().slice(0, 300)) })
+    page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text()) && !(isPagesFallbackLog(m.text()) && route !== '/')) errors.push('console: ' + m.text().slice(0, 300)) })
     page.on('requestfailed', (r) => { if (!ignorable(r.url() + r.failure()?.errorText)) errors.push('request failed: ' + r.url()) })
     // GitHub Pages answers deep links with its 404.html fallback (status 404, same app), so the page document itself is exempt.
     page.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() !== 'document' && !ignorable(r.url())) errors.push(`HTTP ${r.status()}: ${r.url()}`) })
