@@ -131,6 +131,7 @@ function Guest() {
             fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
             orientation="w"
             movableColor={null}
+            onMove={() => undefined}
             lastMove={{ from: 'd2', to: 'd3' }}
           />
         </div>
