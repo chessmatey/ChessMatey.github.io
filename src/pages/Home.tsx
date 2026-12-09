@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { LogoMark } from '../components/Logo'
+import { Board } from '../components/Board'
 import { useAuth } from '../lib/auth'
 import { backendConfigured, supabase } from '../lib/supabase'
 
@@ -126,8 +126,13 @@ function Guest() {
           </div>
           <p className="text-xs text-ink-400">No account needed to play on this device.</p>
         </div>
-        <div className="mx-auto flex h-56 w-56 items-center justify-center rounded-[2rem] bg-ink-900 shadow-card md:h-72 md:w-72">
-          <LogoMark size={150} />
+        <div className="mx-auto w-full max-w-[420px]" aria-label="Example position from the Italian Game">
+          <Board
+            fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
+            orientation="w"
+            movableColor={null}
+            lastMove={{ from: 'd2', to: 'd3' }}
+          />
         </div>
       </section>
 
