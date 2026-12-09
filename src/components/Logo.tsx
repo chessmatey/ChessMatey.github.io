@@ -1,6 +1,6 @@
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="chessmate logo">
+    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="chessmatey logo">
       <rect width="64" height="64" rx="14" fill="#121829" />
       <g fill="#1f2a47">
         <rect x="8" y="8" width="16" height="16" />
@@ -20,7 +20,7 @@ export function Logo({ size = 32 }: { size?: number }) {
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} />
       <span className="font-display text-lg font-bold tracking-tight text-ink-900 dark:text-white">
-        chess<span className="text-gold-500">mate</span>
+        chess<span className="text-gold-500">matey</span>
       </span>
     </span>
   )

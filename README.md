@@ -1,4 +1,4 @@
-# chessmate
+# chessmatey
 
 A chess platform built with React, TypeScript, Vite, Tailwind, chess.js, Stockfish (WebAssembly) and Supabase (PostgreSQL, Auth, Realtime, Edge Functions).
 
@@ -97,10 +97,10 @@ npm test                  # vitest: ratings, clocks, rules, UCI, lessons, openin
 Database tests (scratch PostgreSQL, not a real Supabase project):
 
 ```bash
-createdb chessmate_test
-psql -v ON_ERROR_STOP=1 -d chessmate_test -f supabase/tests/supabase_stub.sql
-for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d chessmate_test -f $f; done
-for t in rls multiplayer puzzles extras; do psql -v ON_ERROR_STOP=1 -d chessmate_test -f supabase/tests/$t.test.sql; done
+createdb chessmatey_test
+psql -v ON_ERROR_STOP=1 -d chessmatey_test -f supabase/tests/supabase_stub.sql
+for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d chessmatey_test -f $f; done
+for t in rls multiplayer puzzles extras; do psql -v ON_ERROR_STOP=1 -d chessmatey_test -f supabase/tests/$t.test.sql; done
 ```
 
 Every line prints `PASS`; a failure aborts with an error.

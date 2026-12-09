@@ -1,9 +1,9 @@
 {
-  "name": "chessmate",
+  "name": "chessmatey",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "chessmate - an open chess platform: play, puzzles, lessons, analysis.",
+  "description": "chessmatey - an open chess platform: play, puzzles, lessons, analysis.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

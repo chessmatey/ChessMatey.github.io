@@ -35,7 +35,7 @@ const DEFAULTS: Settings = {
   language: 'en',
 }
 
-const KEY = 'chessmate.settings'
+const KEY = 'chessmatey.settings'
 
 function load(): Settings {
   try {

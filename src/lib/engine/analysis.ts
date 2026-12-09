@@ -3,7 +3,7 @@ import type { StockfishClient } from './stockfish'
 import { judgeMove, scoreToCp, uciToParts, type MoveJudgement, type Score } from './uci'
 
 /** sessionStorage key used to hand a finished local game to the analysis page. */
-export const ANALYSIS_KEY = 'chessmate.analysis.pgn'
+export const ANALYSIS_KEY = 'chessmatey.analysis.pgn'
 
 export interface PositionEval {
   score: Score

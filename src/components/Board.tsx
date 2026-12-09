@@ -188,7 +188,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
         ref={boardRef}
         role="grid"
         aria-label="Chessboard"
-        className="relative grid aspect-square w-full touch-none grid-cols-8 overflow-hidden rounded-xl shadow-card"
+        className="relative grid aspect-square w-full touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-xl shadow-card"
         style={{ cursor: drag?.moved ? 'grabbing' : 'default' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
