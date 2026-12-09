@@ -55,7 +55,7 @@ describe('special moves', () => {
     expect(t?.capture).toBe(true)
     const m = tryMove(c, 'd4', 'e3')
     expect(m?.isEnPassant()).toBe(true)
-    expect(c.get('e4')).toBe(null) // the captured pawn is removed
+    expect(c.get('e4')).toBeUndefined() // the captured pawn is removed (chess.js returns undefined for empty squares)
   })
 
   it('en passant is only available immediately', () => {
