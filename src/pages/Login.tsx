@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { LogoMark } from '../components/Logo'
 import { USERNAME_RE, useAuth } from '../lib/auth'
+import { DEFAULT_SKILL, SKILL_OPTIONS, type SkillLevel } from '../lib/skill'
 import { backendConfigured } from '../lib/supabase'
 
 export default function Login() {
@@ -10,6 +11,7 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
+  const [skill, setSkill] = useState<SkillLevel>(DEFAULT_SKILL)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -21,7 +23,7 @@ export default function Login() {
     setError(null)
     setNotice(null)
     setBusy(true)
-    const err = mode === 'signin' ? await signIn(email.trim(), password) : await signUp(email.trim(), password, username.trim())
+    const err = mode === 'signin' ? await signIn(email.trim(), password) : await signUp(email.trim(), password, username.trim(), skill)
     setBusy(false)
     if (err) setError(err)
     else if (mode === 'signup') setNotice('Check your email for a confirmation link, then sign in.')
@@ -99,6 +101,41 @@ export default function Login() {
               minLength={8}
             />
           </div>
+          {mode === 'signup' && (
+            <fieldset>
+              <legend className="label">What is your chess level?</legend>
+              <p className="mb-2 text-xs text-ink-500 dark:text-ink-300">
+                This sets your starting rating. It adjusts quickly after your first games, so pick the closest fit.
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {SKILL_OPTIONS.map((o) => (
+                  <label
+                    key={o.id}
+                    className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-left transition focus-within:ring-2 focus-within:ring-gold-400 ${
+                      skill === o.id
+                        ? 'border-gold-500 bg-gold-300/20 dark:bg-gold-500/10'
+                        : 'border-ink-200 hover:border-gold-400 dark:border-ink-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="cm-skill"
+                      value={o.id}
+                      checked={skill === o.id}
+                      onChange={() => setSkill(o.id)}
+                      className="sr-only"
+                    />
+                    <span aria-hidden className="text-xl leading-none">{o.icon}</span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{o.label}</span>
+                      <span className="block text-xs text-gold-600 dark:text-gold-400">{o.rating} rating</span>
+                      <span className="block text-xs text-ink-500 dark:text-ink-300">{o.blurb}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {error && (
             <p role="alert" className="text-sm font-medium text-red-500">
               {error}

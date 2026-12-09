@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { DEFAULT_SKILL, isSkillLevel, type SkillLevel } from './skill'
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/
 
@@ -8,7 +9,7 @@ interface AuthCtx {
   user: User | null
   session: Session | null
   loading: boolean
-  signUp: (email: string, password: string, username: string) => Promise<string | null>
+  signUp: (email: string, password: string, username: string, skillLevel?: SkillLevel) => Promise<string | null>
   signIn: (email: string, password: string) => Promise<string | null>
   signInWithProvider: (provider: 'google' | 'github') => Promise<string | null>
   signOut: () => Promise<void>
@@ -42,14 +43,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       session,
       loading,
-      async signUp(email, password, username) {
+      async signUp(email, password, username, skillLevel = DEFAULT_SKILL) {
         if (!supabase) return NOT_CONFIGURED
         if (!USERNAME_RE.test(username)) return 'Username must be 3-20 letters, numbers or underscores.'
         if (password.length < 8) return 'Password must be at least 8 characters.'
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { username }, emailRedirectTo: window.location.origin },
+          options: { data: { username, skill_level: isSkillLevel(skillLevel) ? skillLevel : DEFAULT_SKILL }, emailRedirectTo: window.location.origin },
         })
         return error ? error.message : null
       },

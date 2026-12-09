@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { backendConfigured, supabase } from '../lib/supabase'
+import { skillOption } from '../lib/skill'
 
-interface P { id: string; username: string; avatar_url: string | null; bio: string; xp: number; level: number; streak_days: number; created_at: string; last_seen_at: string | null }
+interface P { id: string; username: string; skill_level?: string; avatar_url: string | null; bio: string; xp: number; level: number; streak_days: number; created_at: string; last_seen_at: string | null }
 interface R { kind: string; rating: number; peak: number; games: number; wins: number; losses: number; draws: number }
 interface Ach { achievement_id: string; earned_at: string; achievements: { title: string; description: string } | null }
 interface G { id: string; white_id: string | null; result: string | null; time_kind: string; ended_at: string | null; white: { username: string } | null; black: { username: string } | null }
@@ -87,6 +88,7 @@ export default function Profile() {
           : <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-ink-900 font-display text-3xl font-bold text-gold-400" aria-hidden>{p.username[0]?.toUpperCase()}</span>}
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-bold">{p.username} {online && <span className="ml-1 inline-block h-2.5 w-2.5 rounded-full bg-mint-500" title="Online" aria-label="Online" />}</h1>
+          <p className="mt-0.5 text-xs font-semibold text-gold-600 dark:text-gold-400" title="Chosen at sign-up; sets the starting rating">{skillOption(p.skill_level).icon} {skillOption(p.skill_level).label}</p>
           <p className="text-sm text-ink-500 dark:text-ink-300">Level {p.level} · {p.xp} XP · {p.streak_days} day streak · joined {new Date(p.created_at).toLocaleDateString()}</p>
           {p.bio && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{p.bio}</p>}
         </div>

@@ -160,7 +160,7 @@ select pg_temp.act_as_service();
 select pg_temp.must_fail(format($$select public.apply_move(%L, %L, 4, 'e4', 'e2e4', 'x')$$, (select v from t where k='g1'), pg_temp.u(10)), 'no moves on a finished game');
 select pg_temp.act_as_admin();
 select pg_temp.expect((select result::text from public.games where id = (select v::uuid from t where k='g1')), 'black', 'resigning gives the win to the opponent');
-select pg_temp.ok(pg_temp.rating(pg_temp.u(11)) > 1500 and pg_temp.rating(pg_temp.u(10)) < 1500, 'winner gains and loser drops rating');
+select pg_temp.ok(pg_temp.rating(pg_temp.u(11)) > 1200 and pg_temp.rating(pg_temp.u(10)) < 1200, 'winner gains and loser drops rating');
 select pg_temp.expect((select games from public.ratings where user_id = pg_temp.u(11) and kind = 'blitz'), 1, 'game counted in blitz stats');
 select pg_temp.expect((select count(*) from public.rating_history where game_id = (select v::uuid from t where k='g1')), 2::bigint, 'rating history rows written');
 select pg_temp.expect((select xp from public.profiles where id = pg_temp.u(10)), 5, 'loser earns participation XP');

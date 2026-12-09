@@ -135,3 +135,18 @@ supabase/functions/     make-move Edge Function
 supabase/tests/         SQL behaviour tests
 scripts/                Stockfish copy, puzzle import
 ```
+
+### Skill level at sign-up
+
+New accounts choose a level, as on chess.com, which sets the starting rating (Glicko-2 then moves it quickly, rd 350):
+
+| Level | Starting rating |
+| --- | --- |
+| New to chess | 400 |
+| Beginner | 800 |
+| Casual player | 1200 |
+| Chess larper | 1200 (same as casual) |
+| Tournament player | 1500 |
+| Advanced | 1800 |
+
+The mapping lives in `skill_start_rating()` / `handle_new_user()` (migration `0005_skill_levels.sql`) and is whitelisted server-side: an unknown or missing level becomes casual, and clients cannot change `profiles.skill_level` or their rating afterwards. Chess.com's own sign-up numbers have changed over the years, so these are close approximations rather than a copy. Accounts created through Google or GitHub skip the picker and start as casual (1200).
