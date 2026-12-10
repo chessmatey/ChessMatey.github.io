@@ -72,6 +72,38 @@ for (const dark of [false, true]) {
   await page.close()
 }
 
+// Play against the REAL Stockfish (WebAssembly in a worker): start a game, play e4, and wait for the engine's reply.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text())) errors.push('console: ' + m.text().slice(0, 200)) })
+  try {
+    await page.goto(base + '/computer', { waitUntil: 'load' })
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
+    const click = async (sq) => {
+      const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+      await page.waitForTimeout(150)
+    }
+    await click('e2'); await click('e4')
+    // "Take back" is disabled while the engine is thinking and enabled again once it has answered.
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
+      return b && !b.disabled
+    }, null, { timeout: 40000 })
+    const body = await page.evaluate(() => document.body.innerText)
+    if (/engine files are missing|could not start|did not respond|illegal move/i.test(body)) fail('computer: engine error: ' + body.replace(/\s+/g, ' ').slice(0, 300))
+    else console.log('computer: Stockfish replied to 1.e4 ok')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('computer: ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail('computer: ' + e)
+  await page.close()
+}
+
 await browser.close()
 console.log(failures ? `\nSMOKE TEST FAILED (${failures} problems)` : '\nSMOKE TEST PASSED')
 process.exit(failures ? 1 : 0)
