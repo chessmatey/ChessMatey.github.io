@@ -81,7 +81,11 @@ for (const dark of [false, true]) {
   try {
     await page.goto(base + '/computer', { waitUntil: 'load' })
     await page.getByRole('button', { name: 'Start game' }).click()
-    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
+    // The board is visible on the setup screen too; the game has really started once "Resign" is enabled.
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Resign')
+      return b && !b.disabled
+    }, null, { timeout: 30000 })
     const click = async (sq) => {
       const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
