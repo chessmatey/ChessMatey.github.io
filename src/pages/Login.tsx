@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { LogoMark } from '../components/Logo'
 import { USERNAME_RE, useAuth } from '../lib/auth'
 import { DEFAULT_SKILL, SKILL_OPTIONS, type SkillLevel } from '../lib/skill'
@@ -7,7 +7,8 @@ import { backendConfigured } from '../lib/supabase'
 
 export default function Login() {
   const { user, signIn, signUp, signInWithProvider } = useAuth()
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState<'signin' | 'signup'>(params.get('mode') === 'signup' ? 'signup' : 'signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')

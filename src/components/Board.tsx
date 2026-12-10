@@ -3,6 +3,7 @@ import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { FILES, legalTargets, squareName, type PromotionPiece, type Target } from '../lib/chess/engine'
 import { premoveTargets } from '../lib/chess/premove'
 import { BOARD_THEMES, useSettings } from '../lib/settings'
+import { PieceSvg } from './PieceSvg'
 
 const FILLED: Record<PieceSymbol, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 const HOLLOW: Record<PieceSymbol, string> = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' }
@@ -34,10 +35,11 @@ interface DragState {
 }
 
 function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; style: 'classic' | 'outline' }) {
-  const hollow = style === 'outline' && color === 'w'
+  if (style === 'classic') return <PieceSvg type={type} color={color} className="pointer-events-none h-[88%] w-[88%] select-none" />
+  const hollow = color === 'w'
   const glyph = (hollow ? HOLLOW : FILLED)[type] + TEXT_VARIANT
-  const fill = color === 'w' ? (hollow ? '#10131f' : '#ffffff') : '#10131f'
-  const stroke = color === 'w' && !hollow ? '1.4px #10131f' : color === 'b' ? '1px #8f98b3' : '0px transparent'
+  const fill = '#10131f'
+  const stroke = color === 'b' ? '1px #8f98b3' : '0px transparent'
   return (
     <span
       aria-hidden
@@ -188,7 +190,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
         ref={boardRef}
         role="grid"
         aria-label="Chessboard"
-        className="relative grid aspect-square w-full touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-xl shadow-card"
+        className="relative grid aspect-square w-full touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-xl shadow-[0_24px_48px_-18px_rgba(10,14,28,.55)] ring-1 ring-black/15"
         style={{ cursor: drag?.moved ? 'grabbing' : 'default' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -274,7 +276,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
             containerType: 'inline-size',
           }}
         >
-          <span style={{ fontSize: '90cqw', lineHeight: 1 }}>
+          <span className="flex h-full w-full items-center justify-center" style={{ fontSize: '90cqw', lineHeight: 1 }}>
             <PieceGlyphLarge type={drag.piece.type} color={drag.piece.color} style={settings.pieceStyle} />
           </span>
         </div>
@@ -288,10 +290,9 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
                 key={p}
                 onClick={() => choosePromotion(p)}
                 aria-label={`Promote to ${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[p]}`}
-                className="flex h-16 w-16 items-center justify-center rounded-xl bg-ink-100 text-5xl transition hover:bg-gold-300 dark:bg-ink-700 dark:hover:bg-gold-500"
-                style={{ color: (pendingPromotion.premove ? premoveColor : chess.turn()) === 'b' ? '#10131f' : '#fff', WebkitTextStroke: '1.2px #10131f' }}
+                className="flex h-16 w-16 items-center justify-center rounded-xl bg-ink-100 p-1 transition hover:bg-gold-300 dark:bg-ink-700 dark:hover:bg-gold-500"
               >
-                {FILLED[p] + TEXT_VARIANT}
+                <PieceSvg type={p} color={(pendingPromotion.premove ? premoveColor : chess.turn()) ?? 'w'} className="h-full w-full" />
               </button>
             ))}
           </div>
@@ -301,15 +302,16 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
   )
 }
 
-/** Same glyph, but sized by the parent (used for the floating dragged piece). */
+/** Same piece, but sized by the parent (used for the floating dragged piece). */
 function PieceGlyphLarge({ type, color, style }: { type: PieceSymbol; color: Color; style: 'classic' | 'outline' }) {
-  const hollow = style === 'outline' && color === 'w'
+  if (style === 'classic') return <PieceSvg type={type} color={color} className="h-full w-full" />
+  const hollow = color === 'w'
   const glyph = (hollow ? HOLLOW : FILLED)[type] + TEXT_VARIANT
   return (
     <span
       style={{
-        color: color === 'w' ? (hollow ? '#10131f' : '#ffffff') : '#10131f',
-        WebkitTextStroke: color === 'w' && !hollow ? '1.4px #10131f' : color === 'b' ? '1px #8f98b3' : '0px transparent',
+        color: '#10131f',
+        WebkitTextStroke: color === 'b' ? '1px #8f98b3' : '0px transparent',
         textShadow: '0 4px 10px rgba(0,0,0,.45)',
       }}
     >

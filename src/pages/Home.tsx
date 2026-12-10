@@ -117,16 +117,21 @@ function Guest() {
             A chess platform with a full rules engine, real clocks, and server-verified results and ratings.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/play" className="btn-primary !px-6 !py-3 text-base">
+            <Link to="/online" className="btn-primary !px-6 !py-3 text-base">
               Play now
             </Link>
             <Link to="/login" className="btn-secondary !px-6 !py-3 text-base">
               Create account
             </Link>
           </div>
-          <p className="text-xs text-ink-400">No account needed to play on this device.</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-ink-500 dark:text-ink-300">
+            <li>✓ Free to play</li>
+            <li>✓ Real Stockfish engine</li>
+            <li>✓ No account needed to start</li>
+          </ul>
         </div>
-        <div className="mx-auto w-full max-w-[420px]" aria-label="Example position from the Italian Game">
+        <div className="relative mx-auto w-full max-w-[420px]" aria-label="Example position from the Italian Game">
+          <div aria-hidden className="absolute -inset-8 -z-10 rounded-full bg-gold-400/25 blur-3xl dark:bg-gold-500/15" />
           <Board
             fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
             orientation="w"

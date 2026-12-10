@@ -103,13 +103,13 @@ export default function Play() {
     }
   }, [startToken, reset])
 
-  const begin = () => {
+  const begin = (): boolean => {
     if (timed) {
       const next = { baseSeconds: Math.round(Number(customMin) * 60), incrementSeconds: Math.round(Number(customInc)) }
       const chosen = tcFromInputs(next)
       if (typeof chosen === 'string') {
         setSetupError(chosen)
-        return
+        return false
       }
       setTc(chosen)
       setSetupError(null)
@@ -119,6 +119,7 @@ export default function Play() {
       startGame(null)
     }
     setStartToken((t) => t + 1)
+    return true
   }
 
   const rematch = () => {
@@ -152,6 +153,24 @@ export default function Play() {
     },
     [phase, viewIndex, moves.length, moveMade, clockRef, autoFlip, finish],
   )
+
+  // The board is playable straight away: the first move on the setup screen starts the game, then is played.
+  const pendingMove = useRef<{ from: Square; to: Square; promotion?: PromotionPiece } | null>(null)
+  useEffect(() => {
+    if (phase === 'playing' && pendingMove.current) {
+      const m = pendingMove.current
+      pendingMove.current = null
+      makeMove(m.from, m.to, m.promotion)
+    }
+  }, [phase, makeMove])
+  const onBoardMove = (from: Square, to: Square, promotion?: PromotionPiece) => {
+    if (phase === 'setup') {
+      pendingMove.current = { from, to, promotion }
+      if (!begin()) pendingMove.current = null
+      return
+    }
+    makeMove(from, to, promotion)
+  }
 
   const takeback = () => {
     const chess = chessRef.current
@@ -207,10 +226,10 @@ export default function Play() {
       <Board
         fen={shownFen}
         orientation={orientation}
-        movableColor={canAct && live ? 'both' : null}
+        movableColor={(canAct && live) || phase === 'setup' ? 'both' : null}
         lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null}
         checkSquare={checkSquare}
-        onMove={makeMove}
+        onMove={onBoardMove}
       />
       {phase === 'over' && outcome && showResult && (
         <div className="absolute inset-0 z-50 flex items-center justify-center rounded-xl bg-ink-950/70 p-4 backdrop-blur-sm" role="dialog" aria-label="Game result">
@@ -267,6 +286,9 @@ export default function Play() {
               <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">
                 Two players, one screen. Every move is checked by a full chess rules engine. For online games and ratings, sign in.
               </p>
+              <p className="mt-2 rounded-lg bg-gold-300/25 px-3 py-2 text-sm font-medium text-ink-800 dark:bg-gold-500/10 dark:text-gold-300">
+                Just move a piece on the board to start, or pick a clock and press Start game.
+              </p>
             </div>
 
             <div>
@@ -319,7 +341,7 @@ export default function Play() {
                 {setupError}
               </p>
             )}
-            <button className="btn-primary w-full" onClick={begin}>
+            <button className="btn-primary w-full" onClick={() => begin()}>
               Start game
             </button>
           </div>

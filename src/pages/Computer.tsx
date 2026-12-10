@@ -52,6 +52,8 @@ export default function Computer() {
   const [error, setError] = useState<string | null>(null)
   const [startToken, setStartToken] = useState(0)
   const handledToken = useRef(0)
+  const pendingMove = useRef<{ from: Square; to: Square; promotion?: PromotionPiece } | null>(null)
+  const onMoveRef = useRef<(from: Square, to: Square, promotion?: PromotionPiece) => void>(() => undefined)
 
   const activeTc = timed ? tc : null
   const setPhaseBoth = (p: Phase) => { phaseRef.current = p; setPhase(p) }
@@ -118,6 +120,10 @@ export default function Computer() {
     handledToken.current = startToken
     reset()
     if (chessRef.current.turn() !== userColor && phaseRef.current === 'playing') void requestEngineMove()
+    // the person moved a piece on the setup board: that move starts the game, so play it now
+    const queued = pendingMove.current
+    pendingMove.current = null
+    if (queued && phaseRef.current === 'playing') onMoveRef.current(queued.from, queued.to, queued.promotion)
   }, [startToken, reset, userColor, requestEngineMove])
 
   const start = async () => {
@@ -143,12 +149,19 @@ export default function Computer() {
 
   const onMove = (from: Square, to: Square, promotion?: PromotionPiece) => {
     const chess = chessRef.current
+    if (phaseRef.current === 'setup' && !loadingEngine) {
+      pendingMove.current = { from, to, promotion }
+      void start().then(() => { if (phaseRef.current === 'setup') pendingMove.current = null }) // engine failed to start
+      return
+    }
     if (phaseRef.current !== 'playing' || thinking || chess.turn() !== userColor) return
     const mover = chess.turn()
     const m = tryMove(chess, from, to, promotion)
     if (!m) return
     if (!afterMove(m, mover) && phaseRef.current === 'playing') void requestEngineMove()
   }
+
+  onMoveRef.current = onMove
 
   const takeback = () => {
     const chess = chessRef.current
@@ -184,13 +197,15 @@ export default function Computer() {
   const top: Color = userColor === 'w' ? 'b' : 'w'
   const engineName = `Stockfish · ${level.label}`
   const canPlay = phase === 'playing' && live && !thinking && turn === userColor
+  // Before the game starts the board is already playable (as White) so that a first move just starts it.
+  const setupCanMove = phase === 'setup' && colorChoice === 'w' && !loadingEngine && new Chess(startFen).turn() === 'w'
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,640px)_1fr]">
       <section className="mx-auto w-full max-w-[640px] space-y-2" aria-label="Game board">
         <ClockFace label={engineName} sub={thinking ? 'thinking…' : undefined} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
         <div className="relative">
-          <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : null}
+          <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : setupCanMove ? 'w' : null}
             lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null} checkSquare={checkSquare} onMove={onMove} />
           {phase === 'over' && outcome && showResult && (
             <div className="absolute inset-0 z-50 flex items-center justify-center rounded-xl bg-ink-950/70 p-4 backdrop-blur-sm" role="dialog" aria-label="Game result">
@@ -248,6 +263,9 @@ export default function Computer() {
               {timed && <p className="mt-2 text-xs text-ink-400">{describeTimeControl(tc)}. The engine's thinking time comes off its clock.</p>}
             </div>
             {error && <p role="alert" className="text-sm font-medium text-red-500">{error}</p>}
+            <p className="rounded-lg bg-gold-300/25 px-3 py-2 text-sm font-medium text-ink-800 dark:bg-gold-500/10 dark:text-gold-300">
+              {colorChoice === 'w' ? 'Just move a piece on the board to start, or press Start game.' : 'Press Start game to begin.'}
+            </p>
             <button className="btn-primary w-full" onClick={start} disabled={loadingEngine}>{loadingEngine ? <><span className="spinner" /> Loading engine…</> : 'Start game'}</button>
           </div>
         ) : (

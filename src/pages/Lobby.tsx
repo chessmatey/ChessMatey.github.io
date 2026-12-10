@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { cancelSeek, createGame, findMatch, friendlyError, joinGame, pollMatch } from '../lib/online'
+import { PlayHub } from '../components/PlayHub'
 import { backendConfigured, supabase } from '../lib/supabase'
 import { PRESETS, classifyTimeControl, describeTimeControl, type TimeControl } from '../../shared/timeControl.ts'
 
@@ -81,28 +82,9 @@ export default function Lobby() {
     return () => window.clearInterval(t)
   }, [searching, navigate])
 
-  if (!backendConfigured) {
-    return (
-      <div className="card mx-auto max-w-md text-center">
-        <h1 className="font-display text-2xl font-bold">Online play is off</h1>
-        <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">Connect a Supabase project (see the README) to play other people.</p>
-        <Link to="/play" className="btn-primary mt-4">Play on this device</Link>
-      </div>
-    )
-  }
+  if (!backendConfigured) return <PlayHub reason="offline" />
   if (loading) return <div className="flex justify-center py-24"><span className="spinner !h-8 !w-8" /></div>
-  if (!user) {
-    return (
-      <div className="card mx-auto max-w-md space-y-3 text-center">
-        <h1 className="font-display text-2xl font-bold">Sign in to play online</h1>
-        <p className="text-sm text-ink-500 dark:text-ink-300">Online games, ratings and friends need an account. You can still play on this device as a guest.</p>
-        <div className="flex justify-center gap-2">
-          <Link to="/login" className="btn-primary">Sign in</Link>
-          <Link to="/play" className="btn-secondary">Play as guest</Link>
-        </div>
-      </div>
-    )
-  }
+  if (!user) return <PlayHub reason="signin" />
 
   const guard = async (fn: () => Promise<void>) => {
     setError(null)

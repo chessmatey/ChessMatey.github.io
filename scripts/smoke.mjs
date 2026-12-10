@@ -72,6 +72,18 @@ for (const dark of [false, true]) {
   await page.close()
 }
 
+// The "Play" page must never be a dead end for a signed-out visitor.
+{
+  const page = await browser.newPage()
+  await page.goto(base + '/online', { waitUntil: 'load' })
+  await page.waitForSelector('text=Play the computer', { timeout: 15000 }).catch(() => fail('online: signed-out visitors do not see the game modes'))
+  const hasCreate = await page.getByRole('link', { name: 'Create account' }).count()
+  const offline = await page.getByText('Supabase connection').count()
+  if (!hasCreate && !offline) fail('online: neither a "Create account" link nor the offline note is shown')
+  else console.log('online: game modes shown to signed-out visitors ok')
+  await page.close()
+}
+
 // Play against the REAL Stockfish (WebAssembly in a worker): start a game, play e4, and wait for the engine's reply.
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
@@ -80,12 +92,8 @@ for (const dark of [false, true]) {
   page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text()) && !isPagesFallbackLog(m.text())) errors.push('console: ' + m.text().slice(0, 200)) })
   try {
     await page.goto(base + '/computer', { waitUntil: 'load' })
-    await page.getByRole('button', { name: 'Start game' }).click()
-    // The board is visible on the setup screen too; the game has really started once "Resign" is enabled.
-    await page.waitForFunction(() => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Resign')
-      return b && !b.disabled
-    }, null, { timeout: 30000 })
+    // No "Start game" click: moving a piece on the setup board must start the game by itself.
+    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
     const click = async (sq) => {
       const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
