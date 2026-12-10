@@ -1,20 +1,20 @@
 // import-puzzles: loads a starter set of real puzzles from the Lichess open puzzle database (CC0).
 //
+// Called repeatedly with a growing offset it loads a few hundred at a time.
 // It downloads only the first few MB of https://database.lichess.org/lichess_db_puzzle.csv.zst
 // (HTTP Range), decompresses that prefix, and verifies EVERY puzzle with chess.js (all moves must be legal in
 // sequence) before upserting it. Nothing is invented. For the full database use scripts/import-puzzles.mjs.
 //
 // Safety: it is idempotent (upsert by puzzle id) and refuses to run once the table already holds
-// MIN_EXISTING puzzles, so calling it repeatedly or from a stranger changes nothing after the first run.
+// MAX_TOTAL puzzles, so calling it repeatedly or from a stranger changes nothing after the first run.
 // The service-role key is the one Supabase injects into the function; it never leaves the server.
 import { createClient } from '@supabase/supabase-js'
 import { Chess } from 'chess.js'
 import { Decompress } from 'fzstd'
 
 const SOURCE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst'
-const RANGE_BYTES = 6_000_000
-const WANT = 8000
-const MIN_EXISTING = 1000
+const WANT = 300 // accepted puzzles per call (Edge Functions have a tight CPU budget)
+const MAX_TOTAL = 3000 // refuse to run once the table holds this many
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -41,7 +41,12 @@ Deno.serve(async (req) => {
   const db = createClient(url, key, { auth: { persistSession: false } })
 
   const { count } = await db.from('puzzles').select('id', { count: 'exact', head: true })
-  if ((count ?? 0) >= MIN_EXISTING) return json({ skipped: true, existing: count })
+  if ((count ?? 0) >= MAX_TOTAL) return json({ skipped: true, existing: count })
+
+  // Call repeatedly with { offset: nextOffset } to walk further into the file, WANT puzzles at a time.
+  let offset = 0
+  try { offset = Math.max(0, Math.min(200000, Number((await req.json())?.offset) || 0)) } catch { /* no body */ }
+  const RANGE_BYTES = Math.min(6_000_000, 120_000 + (offset + 1200) * 60)
 
   const res = await fetch(SOURCE, { headers: { Range: `bytes=0-${RANGE_BYTES - 1}` } })
   if (!res.ok || !res.body) return json({ error: 'download_failed', status: res.status }, 502)
@@ -50,10 +55,14 @@ Deno.serve(async (req) => {
   const decoder = new TextDecoder()
   const dec = new Decompress((chunk) => { text += decoder.decode(chunk, { stream: true }) })
   const reader = res.body.getReader()
+  let received = 0
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
+    received += value.length
     try { dec.push(value) } catch { break } // a truncated final block is expected
+    // If the server ignored the Range header it would stream the whole 250 MB file: stop after our budget.
+    if (received >= RANGE_BYTES) { await reader.cancel(); break }
   }
 
   const lines = text.split('\n')
@@ -61,8 +70,10 @@ Deno.serve(async (req) => {
   const header = (lines.shift() ?? '').split(',')
   const rows: Record<string, unknown>[] = []
   const stats = { read: 0, invalid: 0, filtered: 0 }
-  for (const line of lines) {
+  let consumed = 0
+  for (const line of lines.slice(offset)) {
     if (rows.length >= WANT) break
+    consumed++
     stats.read++
     const c = line.split(',')
     const r: Record<string, string> = {}
@@ -91,5 +102,5 @@ Deno.serve(async (req) => {
     if (error) return json({ error: 'db_error', message: error.message, imported }, 500)
     imported += Math.min(500, rows.length - i)
   }
-  return json({ imported, ...stats })
+  return json({ imported, ...stats, nextOffset: offset + consumed, total: (count ?? 0) + imported })
 })
