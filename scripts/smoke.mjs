@@ -77,7 +77,7 @@ for (const dark of [false, true]) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text())) errors.push('console: ' + m.text().slice(0, 200)) })
+  page.on('console', (m) => { if (m.type() === 'error' && !ignorable(m.text()) && !isPagesFallbackLog(m.text())) errors.push('console: ' + m.text().slice(0, 200)) })
   try {
     await page.goto(base + '/computer', { waitUntil: 'load' })
     await page.getByRole('button', { name: 'Start game' }).click()
