@@ -12,6 +12,7 @@ const Lobby = lazy(() => import('./pages/Lobby'))
 const Game = lazy(() => import('./pages/Game'))
 const Join = lazy(() => import('./pages/Join'))
 const Computer = lazy(() => import('./pages/Computer'))
+const Clock = lazy(() => import('./pages/Clock'))
 const Analysis = lazy(() => import('./pages/Analysis'))
 const Puzzles = lazy(() => import('./pages/Puzzles'))
 const LearnIndex = lazy(() => import('./pages/Learn').then((m) => ({ default: m.LearnIndex })))
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="game/:id" element={<Game />} />
             <Route path="join/:code" element={<Join />} />
             <Route path="computer" element={<Computer />} />
+            <Route path="clock" element={<Clock />} />
             <Route path="analysis" element={<Analysis />} />
             <Route path="puzzles" element={<Puzzles />} />
             <Route path="learn" element={<LearnIndex />} />

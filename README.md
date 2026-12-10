@@ -150,3 +150,7 @@ New accounts choose a level, as on chess.com, which sets the starting rating (Gl
 | Advanced | 1800 |
 
 The mapping lives in `skill_start_rating()` / `handle_new_user()` (migration `0005_skill_levels.sql`) and is whitelisted server-side: an unknown or missing level becomes casual, and clients cannot change `profiles.skill_level` or their rating afterwards. Chess.com's own sign-up numbers have changed over the years, so these are close approximations rather than a copy. Accounts created through Google or GitHub skip the picker and start as casual (1200).
+
+### Chess clock (over-the-board)
+
+`/clock` is a tap clock for games with a real board: presets from 1 minute to 90 | 30, custom times, increment or simple delay, a different time for Black (handicap), the top clock turned upside down for face-to-face play, tenths of a second under 20 s, pause/reset, sound and vibration, wake lock (screen stays on) and full screen. The logic lives in `src/lib/clock/physicalClock.ts` and is unit-tested with an injected clock.

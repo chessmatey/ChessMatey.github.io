@@ -8,7 +8,7 @@ const base = process.argv[2] ?? 'http://localhost:4173'
 const routes = [
   '/', '/play', '/computer', '/puzzles', '/learn', '/leaderboard', '/friends', '/openings', '/editor',
   '/settings', '/more', '/login', '/analysis', '/missions', '/archive', '/stats', '/practice',
-  '/tournaments', '/battle', '/moderation', '/online', '/definitely-not-a-page',
+  '/tournaments', '/battle', '/moderation', '/online', '/clock', '/definitely-not-a-page',
 ]
 // Third-party network noise is not an app bug (fonts, sandboxes without internet).
 const live = base.startsWith('https://')
@@ -81,6 +81,42 @@ for (const dark of [false, true]) {
   const offline = await page.getByText('Supabase connection').count()
   if (!hasCreate && !offline) fail('online: neither a "Create account" link nor the offline note is shown')
   else console.log('online: game modes shown to signed-out visitors ok')
+  await page.close()
+}
+
+// The over-the-board chess clock: start, count down, hand over the turn with an increment, pause.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } })
+  const errors = []
+  const before = failures
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/clock', { waitUntil: 'load' })
+    await page.getByRole('button', { name: '3 | 2' }).click()
+    await page.getByRole('button', { name: /^Start clock/ }).click()
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    const read = async (side) => (await page.locator(`[data-clock="${side}"]`).getAttribute('aria-label')) ?? ''
+    await page.waitForTimeout(1300)
+    const w1 = await read('w')
+    if (!/White: 2:5\d/.test(w1)) fail('clock: White did not start counting down (' + w1 + ')')
+    // White taps their side: 2 s increment is added and Black's clock starts
+    await page.locator('[data-clock="w"]').dispatchEvent('pointerdown')
+    await page.waitForTimeout(1200)
+    const active = await page.locator('[data-clock="b"]').getAttribute('data-active')
+    const b1 = await read('b')
+    const w2 = await read('w')
+    if (active !== 'true') fail('clock: Black is not on the move after White tapped')
+    if (!/Black: 2:5\d/.test(b1)) fail('clock: Black did not count down (' + b1 + ')')
+    if (!/White: 3:0\d/.test(w2)) fail('clock: White did not get the 2 s increment (' + w2 + ')')
+    await page.getByRole('button', { name: 'Pause' }).click()
+    const frozen = await read('b')
+    await page.waitForTimeout(900)
+    if ((await read('b')) !== frozen) fail('clock: time kept running while paused')
+    if (!errors.length && failures === before) console.log('clock: start, countdown, increment and pause ok')
+  } catch (e) {
+    fail('clock: ' + e.message)
+  }
+  for (const e of errors) fail('clock: ' + e)
   await page.close()
 }
 

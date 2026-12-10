@@ -5,6 +5,7 @@ const MODES = [
   { to: '/computer', icon: '🤖', title: 'Play the computer', body: 'Six levels of the real Stockfish engine, from Beginner to Maximum. No account needed.', primary: true },
   { to: '/play', icon: '👥', title: 'Play on this device', body: 'Two players, one screen, with clocks, takebacks and draw offers.' },
   { to: '/puzzles', icon: '🧩', title: 'Solve puzzles', body: 'Real puzzles from the Lichess open database, with a daily puzzle.' },
+  { to: '/clock', icon: '⏱️', title: 'Chess clock', body: 'Playing with a real board? Use your phone as a professional chess clock.' },
   { to: '/learn', icon: '🎓', title: 'Learn', body: 'Short interactive lessons, from how the pieces move to real tactics.' },
 ] as const
 

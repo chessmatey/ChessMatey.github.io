@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 
 const ITEMS = [
+  { to: '/clock', key: 'clock', icon: '⏱' },
   { to: '/missions', key: 'missions', icon: '✔' },
   { to: '/tournaments', key: 'tournaments', icon: '♛' },
   { to: '/battle', key: 'battle', icon: '⚔' },
