@@ -1,0 +1,35 @@
+name: Import puzzles
+# Manual: Actions tab -> "Import puzzles" -> Run workflow.
+# Downloads the Lichess open puzzle database (CC0), verifies every puzzle with chess.js and loads it
+# into the chessmatey Supabase project. Needs ONE repository secret, SUPABASE_SERVICE_ROLE_KEY
+# (Supabase dashboard -> Project Settings -> API Keys -> service_role / secret key). It is only used
+# inside this job and never reaches the website.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'How many puzzles to import'
+        default: '20000'
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Download the Lichess puzzle database
+        run: |
+          curl -fsSL -o puzzles.csv.zst https://database.lichess.org/lichess_db_puzzle.csv.zst
+          zstd -d -q puzzles.csv.zst -o puzzles.csv
+          wc -l puzzles.csv
+      - name: Import
+        env:
+          SUPABASE_URL: https://qgagoxttmsqbgvpeppwr.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Add the SUPABASE_SERVICE_ROLE_KEY repository secret first"; exit 1; }
+          node scripts/import-puzzles.mjs puzzles.csv --limit "${{ inputs.limit }}" --min-popularity 80
