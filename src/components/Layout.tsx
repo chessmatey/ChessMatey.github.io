@@ -119,9 +119,12 @@ export function Layout() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:pb-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:pb-10">
         <Outlet />
       </main>
+      <footer className="px-4 pb-28 text-center text-xs text-ink-500 dark:text-ink-300 md:pb-6">
+        <Link to="/privacy" className="underline">Privacy</Link> · <Link to="/terms" className="underline">Terms</Link>
+      </footer>
 
       <nav
         aria-label="Mobile"

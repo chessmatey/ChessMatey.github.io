@@ -8,7 +8,7 @@ const base = process.argv[2] ?? 'http://localhost:4173'
 const routes = [
   '/', '/play', '/computer', '/puzzles', '/learn', '/leaderboard', '/friends', '/openings', '/editor',
   '/settings', '/more', '/login', '/analysis', '/missions', '/archive', '/stats', '/practice',
-  '/tournaments', '/battle', '/moderation', '/online', '/clock', '/definitely-not-a-page',
+  '/tournaments', '/battle', '/moderation', '/online', '/clock', '/privacy', '/terms', '/definitely-not-a-page',
 ]
 // Third-party network noise is not an app bug (fonts, sandboxes without internet).
 const live = base.startsWith('https://')
