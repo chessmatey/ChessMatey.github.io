@@ -3,8 +3,7 @@ name: Deploy to GitHub Pages
 # Builds the Vite app and publishes the built files. Without this, Pages would serve
 # the raw source index.html (which loads /src/main.tsx) and the site would be a blank page.
 # One-time setting: Repository Settings -> Pages -> Source = "GitHub Actions".
-# Optional: add repository variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-# (Settings -> Secrets and variables -> Actions -> Variables) to turn on accounts and online play.
+# Accounts and online play are switched on by the public values in .env.production.
 
 on:
   push:
@@ -29,11 +28,13 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      # The public Supabase URL + publishable key come from the committed .env.production.
+      # (Do NOT set VITE_SUPABASE_* here to empty values: environment variables override .env files,
+      # and an empty value switches accounts off, which is exactly the bug this replaced.)
       - run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - name: Runtime smoke test (production build in headless Chromium)
+        env:
+          EXPECT_BACKEND: '1'
         run: |
           npm install --no-save playwright@1.49.0
           npx playwright install --with-deps chromium
@@ -72,6 +73,8 @@ jobs:
           npm install --no-save playwright@1.49.0
           npx playwright install --with-deps chromium
       - name: Smoke test the deployed URL (waits for the CDN to serve the new build)
+        env:
+          EXPECT_BACKEND: '1'
         run: |
           for i in $(seq 1 12); do
             curl -sf https://chessmatey.github.io/ | grep -q "/assets/" && break

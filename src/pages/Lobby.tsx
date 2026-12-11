@@ -112,13 +112,13 @@ export default function Lobby() {
             <div className="space-y-3 text-center">
               <span className="spinner !h-8 !w-8" aria-label="Searching" />
               <p className="text-sm">Looking for a {describeTimeControl(quickTc)} {quickRated ? 'rated' : 'casual'} opponent… {waited}s</p>
-              {quickRated && <p className="text-xs text-ink-400">The rating range widens the longer you wait.</p>}
+              {quickRated && <p className="text-xs text-ink-400">The Elo range widens the longer you wait.</p>}
               <button className="btn-secondary" onClick={stopSearch}>Cancel</button>
             </div>
           ) : (
             <>
               <TcPicker value={quickTc} onChange={setQuickTc} />
-              <p className="text-xs text-ink-400">{classifyTimeControl(quickTc)} rating</p>
+              <p className="text-xs text-ink-400">{classifyTimeControl(quickTc)} Elo</p>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={quickRated} onChange={(e) => setQuickRated(e.target.checked)} /> Rated</label>
               <button className="btn-primary w-full" onClick={startSearch}>Find an opponent</button>
             </>

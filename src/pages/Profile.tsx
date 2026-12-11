@@ -88,7 +88,7 @@ export default function Profile() {
           : <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-ink-900 font-display text-3xl font-bold text-gold-400" aria-hidden>{p.username[0]?.toUpperCase()}</span>}
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-bold">{p.username} {online && <span className="ml-1 inline-block h-2.5 w-2.5 rounded-full bg-mint-500" title="Online" aria-label="Online" />}</h1>
-          <p className="mt-0.5 text-xs font-semibold text-gold-600 dark:text-gold-400" title="Chosen at sign-up; sets the starting rating">{skillOption(p.skill_level).icon} {skillOption(p.skill_level).label}</p>
+          <p className="mt-0.5 text-xs font-semibold text-gold-600 dark:text-gold-400" title="Chosen at sign-up; sets your starting Elo">{skillOption(p.skill_level).icon} {skillOption(p.skill_level).label}</p>
           <p className="text-sm text-ink-500 dark:text-ink-300">Level {p.level} · {p.xp} XP · {p.streak_days} day streak · joined {new Date(p.created_at).toLocaleDateString()}</p>
           {p.bio && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{p.bio}</p>}
         </div>
@@ -105,19 +105,19 @@ export default function Profile() {
       </section>
       {msg && <p role="status" className="text-sm font-medium text-gold-600">{msg}</p>}
 
-      <section className="card" aria-label="Ratings">
-        <h2 className="font-display text-lg font-bold">Ratings</h2>
+      <section className="card" aria-label="Elo">
+        <h2 className="font-display text-lg font-bold">Elo</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {ratings.map((r) => (
             <div key={r.kind} className="rounded-xl bg-ink-50 p-3 dark:bg-ink-800">
               <p className="text-xs font-semibold capitalize text-ink-400">{r.kind}</p>
-              <p className="font-display text-2xl font-bold">{r.games > 0 ? Math.round(r.rating) : '—'}</p>
+              <p className="font-display text-2xl font-bold">{Math.round(r.rating)}</p>
               <p className="text-xs text-ink-400">{r.games > 0 ? `peak ${Math.round(r.peak)}` : 'Unrated'}</p>
             </div>
           ))}
         </div>
         <p className="mt-3 text-sm text-ink-500 dark:text-ink-300">
-          {total.g} rated games · {total.w}W {total.l}L {total.d}D · {total.g ? Math.round((total.w / total.g) * 100) : 0}% wins{best ? ` · highest rating ${Math.round(best)}` : ''}
+          {total.g} rated games · {total.w}W {total.l}L {total.d}D · {total.g ? Math.round((total.w / total.g) * 100) : 0}% wins{best ? ` · highest Elo ${Math.round(best)}` : ''}
         </p>
       </section>
 

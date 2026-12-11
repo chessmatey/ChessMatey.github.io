@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { LogoMark } from '../components/Logo'
 import { USERNAME_RE, useAuth } from '../lib/auth'
 import { DEFAULT_SKILL, SKILL_OPTIONS, type SkillLevel } from '../lib/skill'
-import { backendConfigured } from '../lib/supabase'
+import { backendConfigured, fetchAuthProviders, type AuthProviders } from '../lib/supabase'
 
 export default function Login() {
   const { user, signIn, signUp, signInWithProvider } = useAuth()
@@ -16,6 +16,8 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [providers, setProviders] = useState<AuthProviders>({ google: false, github: false })
+  useEffect(() => { void fetchAuthProviders().then(setProviders) }, [])
 
   if (user) return <Navigate to="/" replace />
 
@@ -50,19 +52,27 @@ export default function Login() {
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="btn-secondary" onClick={() => oauth('google')} disabled={!backendConfigured}>
-            Google
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => oauth('github')} disabled={!backendConfigured}>
-            GitHub
-          </button>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-ink-400">
-          <span className="h-px flex-1 bg-ink-200 dark:bg-ink-700" />
-          or with email
-          <span className="h-px flex-1 bg-ink-200 dark:bg-ink-700" />
-        </div>
+        {(providers.google || providers.github) && (
+          <>
+            <div className={`grid gap-2 ${providers.google && providers.github ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {providers.google && (
+                <button type="button" className="btn-secondary" onClick={() => oauth('google')}>
+                  Google
+                </button>
+              )}
+              {providers.github && (
+                <button type="button" className="btn-secondary" onClick={() => oauth('github')}>
+                  GitHub
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-3 text-xs text-ink-400">
+              <span className="h-px flex-1 bg-ink-200 dark:bg-ink-700" />
+              or with email
+              <span className="h-px flex-1 bg-ink-200 dark:bg-ink-700" />
+            </div>
+          </>
+        )}
 
         <form onSubmit={submit} className="space-y-4" noValidate>
           {mode === 'signup' && (
@@ -106,7 +116,7 @@ export default function Login() {
             <fieldset>
               <legend className="label">What is your chess level?</legend>
               <p className="mb-2 text-xs text-ink-500 dark:text-ink-300">
-                This sets your starting rating. It adjusts quickly after your first games, so pick the closest fit.
+                This sets your starting Elo. It adjusts quickly after your first games, so pick the closest fit.
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {SKILL_OPTIONS.map((o) => (
@@ -129,7 +139,7 @@ export default function Login() {
                     <span aria-hidden className="text-xl leading-none">{o.icon}</span>
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{o.label}</span>
-                      <span className="block text-xs text-gold-600 dark:text-gold-400">{o.rating} rating</span>
+                      <span className="block text-xs text-gold-600 dark:text-gold-400">{o.rating} Elo</span>
                       <span className="block text-xs text-ink-500 dark:text-ink-300">{o.blurb}</span>
                     </span>
                   </label>

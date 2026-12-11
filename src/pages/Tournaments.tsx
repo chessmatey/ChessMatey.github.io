@@ -62,7 +62,7 @@ export default function Tournaments() {
         <div>
           <h1 className="font-display text-3xl font-bold">Tournaments</h1>
           <p className="text-sm text-ink-500 dark:text-ink-300">
-            Single-elimination knockouts for 4, 8 or 16 players. The organiser starts it once enough people have joined. Seeds follow each player's rating in the tournament's time control, and games are unrated.
+            Single-elimination knockouts for 4, 8 or 16 players. The organiser starts it once enough people have joined. Seeds follow each player's Elo in the tournament's time control, and games are unrated.
             A drawn or aborted game is replayed once with colours swapped; if that also has no winner, the higher seed goes through.
           </p>
         </div>

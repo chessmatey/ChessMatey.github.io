@@ -52,7 +52,7 @@ export default function Leaderboard() {
     return (
       <div className="card mx-auto max-w-md text-center">
         <h1 className="font-display text-2xl font-bold">Leaderboards</h1>
-        <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">Rankings come from verified ratings stored in Supabase. Connect a project to see them.</p>
+        <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">Rankings come from verified Elo ratings stored in Supabase. Connect a project to see them.</p>
       </div>
     )
   }
@@ -71,15 +71,15 @@ export default function Leaderboard() {
     <div className="mx-auto max-w-3xl space-y-5">
       <h1 className="font-display text-3xl font-bold">Leaderboards</h1>
       <div className="card space-y-3">
-        {seg(KINDS, kind, setKind, 'Rating type')}
+        {seg(KINDS, kind, setKind, 'Elo type')}
         <div className="flex flex-wrap gap-4">
           {seg(['all', 'week', 'month'] as const, period, setPeriod, 'Period')}
           {user && seg(['global', 'friends'] as const, scope, setScope, 'Scope')}
         </div>
         <p className="text-xs text-ink-400">
           {period === 'all'
-            ? 'Ranked by current rating. Players need at least 5 rated games and a settled rating (RD ≤ 110) to appear.'
-            : `Ranked by rating points gained in the last ${period === 'week' ? '7' : '30'} days.`}
+            ? 'Ranked by current Elo. Players need at least 5 rated games and a settled Elo (RD ≤ 110) to appear.'
+            : `Ranked by Elo points gained in the last ${period === 'week' ? '7' : '30'} days.`}
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export default function Leaderboard() {
         ) : (
           <table className="w-full text-sm">
             <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-400 dark:bg-ink-800">
-              <tr><th className="px-4 py-2">#</th><th className="px-4 py-2">Player</th><th className="px-4 py-2 text-right">{period === 'all' ? 'Rating' : 'Gained'}</th><th className="hidden px-4 py-2 text-right sm:table-cell">Games</th></tr>
+              <tr><th className="px-4 py-2">#</th><th className="px-4 py-2">Player</th><th className="px-4 py-2 text-right">{period === 'all' ? 'Elo' : 'Gained'}</th><th className="hidden px-4 py-2 text-right sm:table-cell">Games</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (

@@ -55,14 +55,14 @@ function History({ kind, userId }: { kind: (typeof KINDS)[number]; userId: strin
     return { w, h, line, lo: Math.round(lo), hi: Math.round(hi) }
   }, [points])
 
-  if (points === null) return <div className="flex justify-center py-6"><span className="spinner" aria-label="Loading rating history" /></div>
-  if (!geo) return <p className="py-4 text-sm text-ink-400">Not enough rated results in {kind} yet. A line appears after your second rating change.</p>
+  if (points === null) return <div className="flex justify-center py-6"><span className="spinner" aria-label="Loading Elo history" /></div>
+  if (!geo) return <p className="py-4 text-sm text-ink-400">Not enough rated results in {kind} yet. A line appears after your second Elo change.</p>
   return (
     <div>
-      <svg viewBox={`0 0 ${geo.w} ${geo.h}`} className="w-full rounded-lg bg-ink-900" role="img" aria-label={`${kind} rating history from ${geo.lo} to ${geo.hi}`}>
+      <svg viewBox={`0 0 ${geo.w} ${geo.h}`} className="w-full rounded-lg bg-ink-900" role="img" aria-label={`${kind} Elo history from ${geo.lo} to ${geo.hi}`}>
         <polyline points={geo.line} fill="none" stroke="#fbc54a" strokeWidth="2" />
       </svg>
-      <p className="mt-1 text-xs text-ink-400">Lowest {geo.lo} · highest {geo.hi} · {points.length} rating changes</p>
+      <p className="mt-1 text-xs text-ink-400">Lowest {geo.lo} · highest {geo.hi} · {points.length} Elo changes</p>
     </div>
   )
 }
@@ -141,8 +141,8 @@ function StatsInner() {
       </div>
 
       <div className="card space-y-3">
-        <h2 className="font-display text-lg font-bold">Rating history</h2>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rating type">
+        <h2 className="font-display text-lg font-bold">Elo history</h2>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Elo type">
           {KINDS.map((k) => <button key={k} className={`${kind === k ? 'btn-primary' : 'btn-secondary'} !px-3 !py-1.5 capitalize`} aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
         </div>
         <History kind={kind} userId={user.id} />

@@ -307,7 +307,7 @@ export default function Game() {
                     })}
                   </p>
                 )}
-                {game.rated && game.white_rating_after == null && <p className="mt-3 text-xs text-ink-400">This game didn't affect ratings (too short, or too many games against the same opponent).</p>}
+                {game.rated && game.white_rating_after == null && <p className="mt-3 text-xs text-ink-400">This game didn't affect Elo (too short, or too many games against the same opponent).</p>}
                 <div className="mt-5 grid gap-2">
                   {myColor && opponentId && !game.tournament_id && (
                     <button

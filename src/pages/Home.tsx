@@ -155,7 +155,7 @@ function Guest() {
         <div className="card">
           <h2 className="font-display text-lg font-bold">Online and ranked</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">
-            Accounts with Glicko-2 ratings per time control. Results and rating changes are decided by the server, never the browser.
+            Accounts with Glicko-2 Elo per time control. Results and Elo changes are decided by the server, never the browser.
           </p>
           <Link to="/login" className="mt-3 inline-block text-sm font-semibold text-gold-600 dark:text-gold-400">
             Sign up →
@@ -252,13 +252,13 @@ function Dashboard({ userId }: { userId: string }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card lg:col-span-2" aria-label="Ratings">
-          <h2 className="font-display text-lg font-bold">Ratings</h2>
+        <section className="card lg:col-span-2" aria-label="Elo">
+          <h2 className="font-display text-lg font-bold">Your Elo</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {[...timeRatings, ...(puzzle ? [puzzle] : [])].map((r) => (
               <div key={r.kind} className="rounded-xl bg-ink-50 p-3 dark:bg-ink-800">
                 <p className="text-xs font-semibold capitalize text-ink-400">{r.kind}</p>
-                <p className="font-display text-2xl font-bold">{r.games > 0 ? Math.round(r.rating) : '—'}</p>
+                <p className="font-display text-2xl font-bold">{Math.round(r.rating)}</p>
                 <p className="text-xs text-ink-400">{r.games > 0 ? `${r.games} games` : 'Unrated'}</p>
               </div>
             ))}
@@ -284,7 +284,7 @@ function Dashboard({ userId }: { userId: string }) {
           {data.daily ? (
             <div className="mt-3 space-y-2">
               <p className="text-sm">
-                Today's puzzle is rated <strong>{data.daily.rating}</strong>.
+                Today's puzzle Elo is <strong>{data.daily.rating}</strong>.
               </p>
               <p className="text-xs text-ink-400">{data.daily.themes.slice(0, 3).join(' · ')}</p>
               <Link to="/puzzles?daily=1" className="btn-primary w-full">

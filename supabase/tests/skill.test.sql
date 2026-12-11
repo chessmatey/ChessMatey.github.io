@@ -24,10 +24,10 @@ insert into auth.users (id, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000ab', '{"username":"skill_num","skill_level":3000}');
 
 -- every rating row for a user starts at the chosen level (all five kinds, rating and peak, rd 350)
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a1' and kind = 'blitz'), 400, 'new starts at 400');
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a2' and kind = 'rapid'), 800, 'beginner starts at 800');
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a3' and kind = 'bullet'), 1200, 'casual starts at 1200');
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a4' and kind = 'classical'), 1200, 'larper starts at 1200 (same as casual)');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a1' and kind = 'blitz'), 100, 'new starts at 100');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a2' and kind = 'rapid'), 400, 'beginner starts at 400');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a3' and kind = 'bullet'), 800, 'casual starts at 800');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a4' and kind = 'classical'), 800, 'larper starts at 800 (same as casual)');
 select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a5' and kind = 'puzzle'), 1500, 'tournament starts at 1500');
 select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a6' and kind = 'blitz'), 1800, 'advanced starts at 1800');
 select pg_temp.expect((select count(*) from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a5' and rating = 1500 and peak = 1500 and rd = 350 and games = 0)::double precision, 5, 'all five kinds seeded with rating=peak, rd 350, 0 games');
@@ -37,12 +37,12 @@ select pg_temp.expect((select count(*) from public.profiles where username = 'sk
 select pg_temp.expect((select count(*) from public.profiles where username = 'skill_cas' and skill_level = 'casual')::double precision, 1, 'casual label stored');
 
 -- missing / unknown / hostile / wrong-type values fall back to casual and never break sign-up
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a7' and kind = 'blitz'), 1200, 'missing level -> 1200');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a7' and kind = 'blitz'), 800, 'missing level -> 800');
 select pg_temp.expect((select count(*) from public.profiles where username = 'skill_none' and skill_level = 'casual')::double precision, 1, 'missing level -> casual label');
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a8' and kind = 'blitz'), 1200, 'unknown level -> 1200');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000a8' and kind = 'blitz'), 800, 'unknown level -> 800');
 select pg_temp.expect((select count(*) from public.profiles where username = 'skill_hack' and skill_level = 'casual')::double precision, 1, 'injection string -> casual');
 select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000aa' and kind = 'blitz'), 1500, 'case/whitespace tolerated');
-select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000ab' and kind = 'blitz'), 1200, 'numeric level -> 1200');
+select pg_temp.expect((select rating from public.ratings where user_id = '00000000-0000-0000-0000-0000000000ab' and kind = 'blitz'), 800, 'numeric level -> 800');
 
 -- the DB itself rejects values outside the whitelist
 do $$ begin

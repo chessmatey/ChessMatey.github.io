@@ -80,7 +80,7 @@ select pg_temp.expect((select solved from public.puzzle_progress where user_id =
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a2');
 select pg_temp.ok((public.submit_puzzle('p0002', array['b1b2'], true) ->> 'solved')::boolean, 'hinted solve still counts as solved');
 select pg_temp.act_as_admin();
--- a 1500-rated player (default sign-up is now 1200, so pin the rating) is expected to beat a 1250 puzzle, so scoring only half a point must cost rating
+-- a 1500-rated player (default sign-up is now 800, so pin the rating) is expected to beat a 1250 puzzle, so scoring only half a point must cost rating
 update public.ratings set rating = 1500, peak = 1500 where user_id = '00000000-0000-0000-0000-0000000000a3' and kind = 'puzzle';
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select public.submit_puzzle('p0002', array['b1b2'], true);
@@ -94,6 +94,7 @@ select pg_temp.must_fail($$insert into public.puzzle_progress (user_id, puzzle_i
 -- full credit beats half credit on the same puzzle for equally rated players
 select pg_temp.act_as_admin();
 insert into auth.users (id, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000a4', '{"username":"solver4"}');
+update public.ratings set rating = 1500, peak = 1500 where user_id = '00000000-0000-0000-0000-0000000000a4' and kind = 'puzzle';
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
 select public.submit_puzzle('p0002', array['b1b2'], false);
 select pg_temp.act_as_admin();

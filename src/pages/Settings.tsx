@@ -219,7 +219,7 @@ function DangerZone() {
     <section className="card space-y-3 !border-red-500/40" aria-label="Delete account">
       <h2 className="font-display text-lg font-bold text-red-500">Delete account</h2>
       <p className="text-sm text-ink-500 dark:text-ink-300">
-        Permanently deletes your account, ratings, friends, messages and progress. Games you played stay in your opponents' history without your name. This cannot be undone.
+        Permanently deletes your account, Elo, friends, messages and progress. Games you played stay in your opponents' history without your name. This cannot be undone.
       </p>
       <label className="label" htmlFor="cm-del">
         Type DELETE to confirm

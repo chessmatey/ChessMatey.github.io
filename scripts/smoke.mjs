@@ -72,6 +72,17 @@ for (const dark of [false, true]) {
   await page.close()
 }
 
+// Accounts must be switched on in the production build (an empty VITE_SUPABASE_* once silently disabled them).
+if (process.env.EXPECT_BACKEND) {
+  const page = await browser.newPage()
+  await page.goto(base + '/', { waitUntil: 'load' })
+  await page.waitForSelector('header', { timeout: 15000 }).catch(() => undefined)
+  const text = await page.evaluate(() => document.body.innerText)
+  if (/Accounts, rankings and online play are off/i.test(text) || /VITE_SUPABASE/.test(text)) fail('backend: the site says accounts are off (Supabase is not configured in this build)')
+  else console.log('backend: accounts are switched on ok')
+  await page.close()
+}
+
 // The "Play" page must never be a dead end for a signed-out visitor.
 {
   const page = await browser.newPage()

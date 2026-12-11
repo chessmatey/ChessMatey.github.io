@@ -176,7 +176,7 @@ export default function Puzzles() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="font-display text-3xl font-bold">{daily ? 'Daily puzzle' : 'Puzzles'}</h1>
-            {puzzle && <p className="text-sm text-ink-500 dark:text-ink-300">Rated {puzzle.rating} · {userColor.current === 'w' ? 'White' : 'Black'} to move</p>}
+            {puzzle && <p className="text-sm text-ink-500 dark:text-ink-300">Puzzle Elo {puzzle.rating} · {userColor.current === 'w' ? 'White' : 'Black'} to move</p>}
           </div>
           <div className="text-right text-xs text-ink-400"><p>Streak <strong className="text-base text-ink-900 dark:text-white">{streak}</strong></p><p>Best {best}</p></div>
         </div>
@@ -194,9 +194,9 @@ export default function Puzzles() {
             {status === 'solved' && <p className="font-semibold text-mint-600">✓ Solved{usedHint ? ' (with a hint)' : failedRef.current ? ' (after a mistake)' : ''}!</p>}
             {status === 'failed' && <p className="font-semibold text-red-500">✗ Not solved</p>}
             {message && <p className={`text-sm font-medium ${status === 'error' ? 'text-red-500' : 'text-ink-600 dark:text-ink-300'}`}>{message}</p>}
-            {result && <p className="text-sm">Puzzle rating <strong>{Math.round(result.before)}</strong> → <strong className={result.after >= result.before ? 'text-mint-600' : 'text-red-500'}>{Math.round(result.after)}</strong> ({result.after >= result.before ? '+' : ''}{Math.round(result.after - result.before)})</p>}
-            {!user && (status === 'solved' || status === 'failed') && <p className="text-xs text-ink-400"><Link to="/login" className="font-semibold text-gold-600">Sign in</Link> to earn a puzzle rating and track progress.</p>}
-            {practice && <p className="text-xs text-ink-400">Practice attempt: it does not change your rating.</p>}
+            {result && <p className="text-sm">Puzzle Elo <strong>{Math.round(result.before)}</strong> → <strong className={result.after >= result.before ? 'text-mint-600' : 'text-red-500'}>{Math.round(result.after)}</strong> ({result.after >= result.before ? '+' : ''}{Math.round(result.after - result.before)})</p>}
+            {!user && (status === 'solved' || status === 'failed') && <p className="text-xs text-ink-400"><Link to="/login" className="font-semibold text-gold-600">Sign in</Link> to earn a puzzle Elo and track progress.</p>}
+            {practice && <p className="text-xs text-ink-400">Practice attempt: it does not change your Elo.</p>}
             {solution && <p className="font-mono text-sm">{solution.join(' ')}</p>}
             {(status === 'solved' || status === 'failed') && (
               <div className="space-y-2 border-t border-ink-100 pt-3 dark:border-ink-800">

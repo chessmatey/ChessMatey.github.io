@@ -4,7 +4,7 @@ import { DEFAULT_SKILL, SKILL_OPTIONS, isSkillLevel, skillOption, startingRating
 describe('skill levels', () => {
   it('uses the agreed starting ratings', () => {
     expect(Object.fromEntries(SKILL_OPTIONS.map((o) => [o.id, o.rating]))).toEqual({
-      new: 400, beginner: 800, casual: 1200, larper: 1200, tournament: 1500, advanced: 1800,
+      new: 100, beginner: 400, casual: 800, larper: 800, tournament: 1500, advanced: 1800,
     })
   })
   it('chess larper starts exactly like casual', () => {
@@ -17,7 +17,7 @@ describe('skill levels', () => {
     for (const bad of [undefined, null, '', 'grandmaster', 3000, {}, 'TOURNAMENT']) {
       expect(isSkillLevel(bad)).toBe(false)
       expect(skillOption(bad).id).toBe(DEFAULT_SKILL)
-      expect(startingRating(bad)).toBe(1200)
+      expect(startingRating(bad)).toBe(800)
     }
   })
   it('has unique ids and labels, with ratings in ascending order', () => {
