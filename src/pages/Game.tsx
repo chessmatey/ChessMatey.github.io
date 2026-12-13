@@ -235,7 +235,7 @@ export default function Game() {
   const name = (c: Color) => names[(c === 'w' ? game.white_id : game.black_id) ?? ''] ?? (c === 'w' ? 'White' : 'Black')
   const ratingOf = (c: Color) => {
     const r = c === 'w' ? game.white_rating_before : game.black_rating_before
-    return game.status === 'finished' && r ? `${Math.round(r)}` : undefined
+    return game.status === 'finished' && r ? `${Math.round(r)} Elo` : undefined
   }
   const tc = { baseSeconds: game.base_seconds, incrementSeconds: game.increment_seconds }
   const joinUrl = game.room_code ? `${window.location.origin}/join/${game.room_code}` : ''

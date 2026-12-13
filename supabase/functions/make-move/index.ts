@@ -44,8 +44,10 @@ Deno.serve(async (req) => {
   if (!url || !anonKey || !serviceKey) return json({ error: 'server_misconfigured' }, 500)
 
   // 1. who is calling?
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
-  const { data: userData } = await userClient.auth.getUser()
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!token) return json({ error: 'not_signed_in' }, 401)
+  const userClient = createClient(url, anonKey)
+  const { data: userData } = await userClient.auth.getUser(token)
   const user = userData?.user
   if (!user) return json({ error: 'not_signed_in' }, 401)
 
