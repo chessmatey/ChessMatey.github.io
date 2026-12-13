@@ -41,7 +41,7 @@ export default function Openings() {
 
   return (
     <div className="mx-auto grid max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,520px)_1fr]">
-      <div className="mx-auto w-full max-w-[520px] space-y-3">
+      <div className="mx-auto w-full max-w-[max(300px,min(520px,calc(100dvh-14rem)))] space-y-3">
         <Board fen={chess.fen()} orientation="w" movableColor="both" lastMove={last} checkSquare={checkedKingSquare(chess)} onMove={onMove} />
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={() => setLine(line.slice(0, -1))} disabled={line.length === 0}>Undo</button>

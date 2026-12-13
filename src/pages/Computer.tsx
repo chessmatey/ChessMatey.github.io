@@ -201,8 +201,8 @@ export default function Computer() {
   const setupCanMove = phase === 'setup' && colorChoice === 'w' && !loadingEngine && new Chess(startFen).turn() === 'w'
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,640px)_1fr]">
-      <section className="mx-auto w-full max-w-[640px] space-y-2" aria-label="Game board">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-15rem))))_1fr]">
+      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-15rem)))] space-y-2" aria-label="Game board">
         <ClockFace label={engineName} sub={thinking ? 'thinking…' : undefined} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
         <div className="relative">
           <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : setupCanMove ? 'w' : null}

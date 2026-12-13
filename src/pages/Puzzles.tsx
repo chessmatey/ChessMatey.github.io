@@ -158,7 +158,7 @@ export default function Puzzles() {
 
   return (
     <div className="mx-auto grid max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
-      <div className="mx-auto w-full max-w-[560px]">
+      <div className="mx-auto w-full max-w-[max(300px,min(560px,calc(100dvh-14rem)))]">
         {status === 'loading' ? (
           <div className="flex aspect-square items-center justify-center rounded-xl bg-ink-100 dark:bg-ink-800"><span className="spinner !h-8 !w-8" aria-label="Loading puzzle" /></div>
         ) : status === 'empty' ? (

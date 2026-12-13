@@ -58,7 +58,7 @@ export default function Editor() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
-      <section className="mx-auto w-full max-w-[560px]" aria-label="Board editor">
+      <section className="mx-auto w-full max-w-[max(300px,min(560px,calc(100dvh-14rem)))]" aria-label="Board editor">
         <div className="grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-xl shadow-card" style={{ containerType: 'inline-size' }} role="grid" aria-label="Editable chessboard">
           {order.map((i) => {
             const f = i % 8, r = Math.floor(i / 8)

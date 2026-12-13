@@ -140,7 +140,7 @@ export function LessonView() {
 
   return (
     <div className="mx-auto grid max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,520px)_1fr]">
-      <div className="mx-auto w-full max-w-[520px]">
+      <div className="mx-auto w-full max-w-[max(300px,min(520px,calc(100dvh-14rem)))]">
         <Board fen={fen} orientation={ex ? sideToMove : 'w'} movableColor={ex && !isSolved ? sideToMove : null} checkSquare={checkedKingSquare(new Chess(fen))} onMove={onMove} />
       </div>
       <section className="card space-y-4" aria-label="Lesson">

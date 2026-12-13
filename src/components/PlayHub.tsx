@@ -17,7 +17,7 @@ const MODES: readonly { to: string; icon: IconName; title: string; body: string;
 export function PlayHub({ reason }: { reason: 'signin' | 'offline' }) {
   return (
     <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,520px)_1fr]">
-      <div className="order-2 mx-auto w-full max-w-[520px] lg:order-1">
+      <div className="order-2 mx-auto w-full max-w-[max(300px,min(520px,calc(100dvh-14rem)))] lg:order-1">
         <Board
           fen="rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
           orientation="w"

@@ -261,8 +261,8 @@ export default function Play() {
   )
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,640px)_1fr]">
-      <section className="mx-auto w-full max-w-[640px] space-y-2" aria-label="Game board">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-15rem))))_1fr]">
+      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-15rem)))] space-y-2" aria-label="Game board">
         <ClockFace
           label={sideName(top)}
           ms={activeTc ? clock[top] : null}
