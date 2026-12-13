@@ -114,7 +114,7 @@ function ArchiveInner() {
         ) : (
           <ul>
             {visible.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 border-b border-ink-100 px-4 py-3 last:border-0 dark:border-ink-800">
+              <li key={r.id} className="flex flex-wrap items-center gap-3 border-b border-ink-200/70 px-4 py-3 last:border-0 dark:border-white/[.07]">
                 <span className={`w-12 text-sm font-bold uppercase ${OUTCOME_STYLE[r.outcome]}`}>{r.outcome}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">

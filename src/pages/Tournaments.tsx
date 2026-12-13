@@ -98,7 +98,7 @@ export default function Tournaments() {
           ) : (
             <ul>
               {list.map((t) => (
-                <li key={t.id} className="border-b border-ink-100 last:border-0 dark:border-ink-800">
+                <li key={t.id} className="border-b border-ink-200/70 last:border-0 dark:border-white/[.07]">
                   <Link to={`/tournaments/${t.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-ink-50 dark:hover:bg-ink-800">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{t.name}</p>

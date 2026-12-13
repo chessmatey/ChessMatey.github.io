@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Board } from '../components/Board'
+import { Icon, type IconName } from '../components/Icon'
+import { SKILL_OPTIONS } from '../lib/skill'
 import { useAuth } from '../lib/auth'
 import { backendConfigured, supabase } from '../lib/supabase'
 
@@ -102,71 +104,127 @@ function Empty({ title, children }: { title: string; children?: ReactNode }) {
   )
 }
 
+const FEATURES: { to: string; icon: IconName; title: string; text: string }[] = [
+  { to: '/online', icon: 'play', title: 'Play online', text: 'Bullet to classical with a real clock. Results and Elo changes are decided by the server, never your browser.' },
+  { to: '/computer', icon: 'cpu', title: 'Play the computer', text: 'Six levels of the real Stockfish engine, running privately in your browser. From gentle to maximum strength.' },
+  { to: '/puzzles', icon: 'bulb', title: 'Train with puzzles', text: 'Thousands of verified puzzles with their own Elo, themes, hints and a new daily challenge.' },
+  { to: '/learn', icon: 'book', title: 'Learn the game', text: 'Step-by-step lessons from how the pieces move to checkmate patterns and endgames.' },
+  { to: '/analysis', icon: 'search', title: 'Analyse your games', text: 'Review any game with the engine: best moves and evaluations straight from Stockfish, nothing invented.' },
+  { to: '/clock', icon: 'clock', title: 'Over-the-board clock', text: 'A professional tap clock for real boards: increments, delay, handicap times, upside-down mode.' },
+]
+
 function Guest() {
   return (
-    <div className="space-y-10">
-      <section className="fade-up grid items-center gap-8 pt-4 md:grid-cols-[1.2fr_1fr]">
-        <div className="space-y-5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-gold-300/30 px-3 py-1 text-xs font-bold uppercase tracking-widest text-gold-600 dark:text-gold-400">
-            Chess, done properly
-          </span>
-          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-            Play. Learn. <span className="text-gold-500">Checkmate.</span>
-          </h1>
-          <p className="max-w-lg text-lg text-ink-500 dark:text-ink-300">
-            A chess platform with a full rules engine, real clocks, and server-verified results and ratings.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/online" className="btn-primary !px-6 !py-3 text-base">
-              Play now
-            </Link>
-            <Link to="/login" className="btn-secondary !px-6 !py-3 text-base">
-              Create account
-            </Link>
+    <div className="space-y-16 pb-4">
+      <section className="fade-up relative overflow-hidden rounded-3xl bg-ink-950 ring-1 ring-white/10 px-6 py-10 text-white shadow-lift sm:px-10 md:py-14">
+        <div aria-hidden className="hero-grid absolute inset-0" />
+        <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-gold-500/25 blur-3xl" />
+        <div aria-hidden className="absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-mint-500/15 blur-3xl" />
+        <div className="relative grid items-center gap-10 md:grid-cols-[1.15fr_1fr]">
+          <div className="space-y-6">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-gold-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint-400" /> Free to play · no account needed to start
+            </span>
+            <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
+              Play chess.
+              <br />
+              <span className="bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 bg-clip-text text-transparent">Get better.</span>
+            </h1>
+            <p className="max-w-lg text-lg leading-relaxed text-ink-200">
+              Online games with fair Elo, six levels of Stockfish, puzzles, lessons and analysis. Everything you need to enjoy chess and improve at it.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/online" className="btn-primary !px-7 !py-3.5 text-base">
+                Play now <Icon name="arrow" size={18} />
+              </Link>
+              <Link
+                to="/login?mode=signup"
+                className="btn !px-7 !py-3.5 border border-white/15 bg-white/5 text-base text-white hover:bg-white/10"
+              >
+                Create account
+              </Link>
+            </div>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm font-medium text-ink-200">
+              {['Real Stockfish engine', 'Server-verified Elo', 'Light and dark mode'].map((x) => (
+                <li key={x} className="flex items-center gap-1.5">
+                  <Icon name="check" size={16} className="text-mint-400" /> {x}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-ink-500 dark:text-ink-300">
-            <li>✓ Free to play</li>
-            <li>✓ Real Stockfish engine</li>
-            <li>✓ No account needed to start</li>
-          </ul>
-        </div>
-        <div className="relative mx-auto w-full max-w-[420px]" aria-label="Example position from the Italian Game">
-          <div aria-hidden className="absolute -inset-8 -z-10 rounded-full bg-gold-400/25 blur-3xl dark:bg-gold-500/15" />
-          <Board
-            fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
-            orientation="w"
-            movableColor={null}
-            onMove={() => undefined}
-            lastMove={{ from: 'd2', to: 'd3' }}
-          />
+          <div className="relative mx-auto w-full max-w-[440px]" aria-label="Example position from the Italian Game">
+            <div aria-hidden className="absolute -inset-3 rounded-[28px] bg-gradient-to-br from-gold-400/30 via-transparent to-mint-400/20 blur-xl" />
+            <div className="relative rotate-1 transition duration-500 hover:rotate-0">
+              <Board
+                fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
+                orientation="w"
+                movableColor={null}
+                onMove={() => undefined}
+                lastMove={{ from: 'd2', to: 'd3' }}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3" aria-label="What you can do">
-        <div className="card">
-          <h2 className="font-display text-lg font-bold">Play on this device</h2>
-          <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">
-            Full rules: castling, en passant, promotion, repetition and the fifty-move rule. Bullet to classical clocks, draw offers, takebacks.
+      <section aria-label="What you can do" className="space-y-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="eyebrow">Everything in one place</p>
+          <h2 className="section-title mt-2">Play, practise and improve</h2>
+          <p className="mt-3 text-ink-500 dark:text-ink-300">Whether you are learning how the pieces move or chasing a higher Elo, there is something here for you.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f) => (
+            <Link key={f.to} to={f.to} className="card card-hover group block">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-gold-400/15 text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400">
+                <Icon name={f.icon} size={22} />
+              </span>
+              <h3 className="mt-4 font-display text-lg font-bold">{f.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-500 dark:text-ink-300">{f.text}</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gold-600 transition group-hover:gap-2 dark:text-gold-400">
+                Open <Icon name="arrow" size={16} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="Starting Elo" className="grid items-center gap-8 rounded-3xl border border-ink-200/70 bg-white p-6 shadow-card dark:border-white/[.07] dark:bg-ink-900 sm:p-10 md:grid-cols-[1fr_1.2fr]">
+        <div>
+          <p className="eyebrow">Fair from the first game</p>
+          <h2 className="section-title mt-2">Start at your own level</h2>
+          <p className="mt-3 text-ink-500 dark:text-ink-300">
+            Tell us how experienced you are when you sign up and we set your starting Elo to match. It then adjusts quickly after your first games, so you are matched
+            with players your own strength.
           </p>
-          <Link to="/play" className="mt-3 inline-block text-sm font-semibold text-gold-600 dark:text-gold-400">
-            Start a game →
+          <Link to="/login?mode=signup" className="btn-primary mt-6">
+            Create a free account
           </Link>
         </div>
-        <div className="card">
-          <h2 className="font-display text-lg font-bold">Online and ranked</h2>
-          <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">
-            Accounts with Glicko-2 Elo per time control. Results and Elo changes are decided by the server, never the browser.
-          </p>
-          <Link to="/login" className="mt-3 inline-block text-sm font-semibold text-gold-600 dark:text-gold-400">
-            Sign up →
-          </Link>
-        </div>
-        <div className="card">
-          <h2 className="font-display text-lg font-bold">Your look, your board</h2>
-          <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">Light and dark mode, five board colour themes, piece styles, and toggleable sound effects.</p>
-          <Link to="/settings" className="mt-3 inline-block text-sm font-semibold text-gold-600 dark:text-gold-400">
-            Customise →
-          </Link>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {SKILL_OPTIONS.map((o) => (
+            <li key={o.id} className="rounded-2xl border border-ink-200/70 bg-ink-50 p-4 dark:border-white/[.07] dark:bg-ink-800/60">
+              <p className="text-xs font-semibold text-ink-500 dark:text-ink-300">{o.label}</p>
+              <p className="mt-1 font-display text-2xl font-bold">{o.rating}</p>
+              <p className="text-xs text-ink-400">starting Elo</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-gold-400 to-gold-600 px-6 py-12 text-center text-ink-950 shadow-lift">
+        <div aria-hidden className="hero-grid absolute inset-0 opacity-30" />
+        <div className="relative mx-auto max-w-xl">
+          <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your next move is waiting</h2>
+          <p className="mt-2 font-medium text-ink-900/80">Jump into a game in seconds. No sign-up needed to play the computer or a friend on the same device.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to="/online" className="btn !px-7 !py-3.5 bg-ink-950 text-base text-white hover:bg-ink-800">
+              Play now
+            </Link>
+            <Link to="/computer" className="btn !px-7 !py-3.5 border border-ink-950/20 bg-white/30 text-base hover:bg-white/50">
+              Try the computer
+            </Link>
+          </div>
         </div>
       </section>
     </div>

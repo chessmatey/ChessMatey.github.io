@@ -101,7 +101,7 @@ export default function Leaderboard() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.user_id} className={`border-t border-ink-100 dark:border-ink-800 ${r.user_id === user?.id ? 'bg-gold-300/20' : ''}`}>
+                <tr key={r.user_id} className={`border-t border-ink-200/70 dark:border-white/[.07] ${r.user_id === user?.id ? 'bg-gold-300/20' : ''}`}>
                   <td className="px-4 py-2.5 font-bold tabular-nums">{r.rank}</td>
                   <td className="px-4 py-2.5">
                     <Link to={`/u/${r.username}`} className="flex items-center gap-2 font-semibold hover:text-gold-600">

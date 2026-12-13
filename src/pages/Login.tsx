@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import { Board } from '../components/Board'
+import { Icon } from '../components/Icon'
 import { LogoMark } from '../components/Logo'
 import { USERNAME_RE, useAuth } from '../lib/auth'
 import { DEFAULT_SKILL, SKILL_OPTIONS, type SkillLevel } from '../lib/skill'
@@ -39,10 +41,41 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-md pt-6">
-      <div className="card fade-up space-y-5">
+    <div className="mx-auto grid max-w-5xl items-stretch gap-6 pt-2 lg:grid-cols-[1fr_1.15fr]">
+      <aside className="hero-panel relative hidden overflow-hidden rounded-3xl bg-ink-950 p-10 text-white shadow-lift ring-1 ring-white/10 lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="hero-grid absolute inset-0" />
+        <div aria-hidden className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold-500/25 blur-3xl" />
+        <div className="relative">
+          <LogoMark size={44} />
+          <h2 className="mt-6 font-display text-4xl font-bold leading-tight tracking-tight">
+            Your chess,
+            <br />
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">all in one place.</span>
+          </h2>
+          <p className="mt-3 max-w-sm text-ink-200">A free account saves your games and progress and lets you play rated games against real opponents.</p>
+        </div>
+        <div className="relative mx-auto my-8 w-full max-w-[260px] -rotate-2 opacity-95" aria-hidden>
+          <Board
+            fen="r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7"
+            orientation="w"
+            movableColor={null}
+            onMove={() => undefined}
+          />
+        </div>
+        <ul className="relative space-y-3 text-sm text-ink-100">
+          {['Rated online games with fair Elo', 'Your starting level, your starting Elo', 'Puzzles, lessons and streaks that save', 'Friends, messages and leaderboards'].map((x) => (
+            <li key={x} className="flex items-center gap-3">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-mint-500/20 text-mint-400">
+                <Icon name="check" size={14} />
+              </span>
+              {x}
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <div className="card fade-up space-y-5 self-start sm:p-8">
         <div className="flex flex-col items-center gap-2 text-center">
-          <LogoMark size={48} />
+          <span className="lg:hidden"><LogoMark size={48} /></span>
           <h1 className="font-display text-2xl font-bold">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
         </div>
 
@@ -57,12 +90,12 @@ export default function Login() {
             <div className={`grid gap-2 ${providers.google && providers.github ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {providers.google && (
                 <button type="button" className="btn-secondary" onClick={() => oauth('google')}>
-                  Google
+                  Continue with Google
                 </button>
               )}
               {providers.github && (
                 <button type="button" className="btn-secondary" onClick={() => oauth('github')}>
-                  GitHub
+                  Continue with GitHub
                 </button>
               )}
             </div>

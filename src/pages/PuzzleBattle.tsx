@@ -78,7 +78,7 @@ export function BattleLobby() {
             : (
               <ul className="mt-2">
                 {mine.map((b) => (
-                  <li key={b.id} className="border-t border-ink-100 dark:border-ink-800">
+                  <li key={b.id} className="border-t border-ink-200/70 dark:border-white/[.07]">
                     <Link to={`/battle/${b.id}`} className="flex items-center justify-between px-4 py-3 text-sm hover:bg-ink-50 dark:hover:bg-ink-800">
                       <span>{b.creator} vs {b.opponent ?? '…waiting'}{b.code ? <span className="ml-2 font-mono text-xs text-ink-400">{b.code}</span> : null}</span>
                       <span className="capitalize text-ink-400">{b.status}</span>

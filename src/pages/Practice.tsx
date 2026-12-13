@@ -138,7 +138,7 @@ function PracticeInner() {
       <section className="card !p-0 overflow-hidden">
         <ul>
           {items.map((m) => (
-            <li key={m.id} className={`flex items-center gap-3 border-b border-ink-100 px-4 py-2.5 last:border-0 dark:border-ink-800 ${m.id === id ? 'bg-gold-300/20' : ''}`}>
+            <li key={m.id} className={`flex items-center gap-3 border-b border-ink-200/70 px-4 py-2.5 last:border-0 dark:border-white/[.07] ${m.id === id ? 'bg-gold-300/20' : ''}`}>
               <button className="min-w-0 flex-1 text-left" onClick={() => open(m)}>
                 <span className="block text-sm font-semibold">{KIND_LABEL[m.kind]} · move {Math.ceil(m.ply / 2)}</span>
                 <span className="block text-xs text-ink-400">Lost about {(m.loss_cp / 100).toFixed(1)} pawns · {m.attempts} attempt{m.attempts === 1 ? '' : 's'}</span>

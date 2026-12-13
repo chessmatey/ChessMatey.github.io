@@ -199,7 +199,7 @@ export default function Puzzles() {
             {practice && <p className="text-xs text-ink-400">Practice attempt: it does not change your Elo.</p>}
             {solution && <p className="font-mono text-sm">{solution.join(' ')}</p>}
             {(status === 'solved' || status === 'failed') && (
-              <div className="space-y-2 border-t border-ink-100 pt-3 dark:border-ink-800">
+              <div className="space-y-2 border-t border-ink-200/70 pt-3 dark:border-white/[.07]">
                 <h2 className="text-xs font-bold uppercase tracking-wide text-ink-400">What to look for</h2>
                 <ul className="space-y-1 text-sm">
                   {puzzle.themes.filter((t) => THEME_INFO[t]).slice(0, 4).map((t) => <li key={t}><strong>{THEME_INFO[t].label}:</strong> {THEME_INFO[t].text}</li>)}

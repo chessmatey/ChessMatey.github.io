@@ -229,7 +229,7 @@ export default function Friends() {
             <p className="m-auto text-sm text-ink-500 dark:text-ink-300">Pick a friend to read and send messages.</p>
           ) : (
             <>
-              <h2 className="mb-3 border-b border-ink-100 pb-2 font-display text-lg font-bold dark:border-ink-800">{active.username}</h2>
+              <h2 className="mb-3 border-b border-ink-200/70 pb-2 font-display text-lg font-bold dark:border-white/[.07]">{active.username}</h2>
               <ul className="flex-1 space-y-2 overflow-y-auto pr-1" aria-live="polite">
                 {thread.length === 0 && <li className="text-sm text-ink-400">No messages yet. Say hello!</li>}
                 {thread.map((m) => (

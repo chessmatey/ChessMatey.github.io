@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Board } from './Board'
+import { Icon, type IconName } from './Icon'
 
-const MODES = [
-  { to: '/computer', icon: '🤖', title: 'Play the computer', body: 'Six levels of the real Stockfish engine, from Beginner to Maximum. No account needed.', primary: true },
-  { to: '/play', icon: '👥', title: 'Play on this device', body: 'Two players, one screen, with clocks, takebacks and draw offers.' },
-  { to: '/puzzles', icon: '🧩', title: 'Solve puzzles', body: 'Real puzzles from the Lichess open database, with a daily puzzle.' },
-  { to: '/clock', icon: '⏱️', title: 'Chess clock', body: 'Playing with a real board? Use your phone as a professional chess clock.' },
-  { to: '/learn', icon: '🎓', title: 'Learn', body: 'Short interactive lessons, from how the pieces move to real tactics.' },
-] as const
+const MODES: readonly { to: string; icon: IconName; title: string; body: string; primary?: boolean }[] = [
+  { to: '/computer', icon: 'cpu', title: 'Play the computer', body: 'Six levels of the real Stockfish engine, from Beginner to Maximum. No account needed.', primary: true },
+  { to: '/play', icon: 'users', title: 'Play on this device', body: 'Two players, one screen, with clocks, takebacks and draw offers.' },
+  { to: '/puzzles', icon: 'bulb', title: 'Solve puzzles', body: 'Real puzzles from the Lichess open database, with a daily puzzle.' },
+  { to: '/clock', icon: 'clock', title: 'Chess clock', body: 'Playing with a real board? Use your phone as a professional chess clock.' },
+  { to: '/learn', icon: 'book', title: 'Learn', body: 'Short interactive lessons, from how the pieces move to real tactics.' },
+]
 
 /**
  * What a signed-out visitor sees on "Play": every mode that works without an account, with the online
@@ -35,20 +36,22 @@ export function PlayHub({ reason }: { reason: 'signin' | 'offline' }) {
             <Link
               key={m.to}
               to={m.to}
-              className={`group rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-card ${
-                'primary' in m && m.primary
-                  ? 'border-gold-400 bg-gold-300/20 dark:border-gold-500/60 dark:bg-gold-500/10'
-                  : 'border-ink-100 bg-white dark:border-ink-800 dark:bg-ink-900'
+              className={`group rounded-2xl border p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift ${
+                m.primary
+                  ? 'border-gold-400 bg-gradient-to-br from-gold-300/30 to-gold-400/10 dark:border-gold-500/60 dark:from-gold-500/15 dark:to-transparent'
+                  : 'border-ink-200/70 bg-white hover:border-gold-400/60 dark:border-white/[.07] dark:bg-ink-900'
               }`}
             >
-              <span aria-hidden className="text-2xl">{m.icon}</span>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold-400/15 text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400">
+                <Icon name={m.icon} size={20} />
+              </span>
               <span className="mt-1 block font-display text-lg font-bold">{m.title}</span>
               <span className="mt-0.5 block text-sm text-ink-500 dark:text-ink-300">{m.body}</span>
             </Link>
           ))}
         </div>
         {reason === 'signin' ? (
-          <div className="rounded-2xl border border-ink-100 bg-white p-4 dark:border-ink-800 dark:bg-ink-900">
+          <div className="rounded-2xl border border-ink-200/70 bg-white p-4 shadow-card dark:border-white/[.07] dark:bg-ink-900">
             <p className="font-display text-lg font-bold">Play other people online</p>
             <p className="mt-0.5 text-sm text-ink-500 dark:text-ink-300">
               Create a free account to play rated games against real opponents, challenge friends and climb the leaderboards. You choose your starting level when you sign up.

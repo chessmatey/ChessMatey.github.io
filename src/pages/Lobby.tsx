@@ -142,7 +142,7 @@ export default function Lobby() {
             navigate(`/game/${g.id}`)
           })}>Create game and get a code</button>
 
-          <form className="flex gap-2 border-t border-ink-100 pt-4 dark:border-ink-800" onSubmit={(e) => {
+          <form className="flex gap-2 border-t border-ink-200/70 pt-4 dark:border-white/[.07]" onSubmit={(e) => {
             e.preventDefault()
             void guard(async () => { const g = await joinGame(code); navigate(`/game/${g.id}`) })
           }}>

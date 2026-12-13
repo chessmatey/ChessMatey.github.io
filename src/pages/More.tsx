@@ -36,8 +36,8 @@ export default function More() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i) => (
-          <Link key={i.to} to={i.to} className="card flex items-start gap-3 transition hover:-translate-y-0.5 hover:border-gold-500">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-100 text-xl dark:bg-ink-800" aria-hidden>{i.icon}</span>
+          <Link key={i.to} to={i.to} className="card card-hover flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-xl text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400" aria-hidden>{i.icon}</span>
             <span>
               <span className="block font-semibold">{t(`more.${i.key}`)}</span>
               <span className="block text-sm text-ink-500 dark:text-ink-300">{t(`more.${i.key}.d`)}</span>
