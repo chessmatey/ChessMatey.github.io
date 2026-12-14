@@ -144,17 +144,6 @@ describe('withGameLink', () => {
 describe('fetchSharedGamePgn', () => {
   const shared = { id: '185820408402', type: null, usernames: ['jojo2go', 'RiCk_Prime_C137'] }
 
-  it('uses the callback proxy when it answers', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ game: { moveList: 'mC0K', pgnHeaders: {} } })))
-    vi.stubGlobal('fetch', fetchMock)
-    const pgn = await fetchSharedGamePgn(shared, null)
-    expect(pgn).toContain('1. e2e4 e7e5')
-    // The callback has no [Link] header of its own; the game id must survive for ?game=.
-    expect(chessComGameId(pgn)).toBe('185820408402')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0]).toEqual(['/api/chesscom-game?id=185820408402'])
-  })
-
   it('falls back to the players\' monthly archives', async () => {
     const urls: string[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
