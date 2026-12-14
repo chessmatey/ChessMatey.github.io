@@ -1,0 +1,46 @@
+name: Screenshots
+
+# Manual only: builds the site, takes screenshots of the Game Review app (and key chessmatey pages) in headless
+# Chromium and publishes them on the `ci-shots` branch so they can be looked at. Not part of the deploy.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run build
+      - name: Build Game Review
+        working-directory: review
+        run: |
+          npm ci
+          npm run build
+      - name: Merge and screenshot
+        env:
+          SHOT_DIR: shots
+        run: |
+          cp dist/index.html dist/404.html
+          cp -r review/dist dist/review
+          npm install --no-save playwright@1.49.0
+          npx playwright install --with-deps chromium
+          node scripts/serve-dist.mjs dist 4180 > serve.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://localhost:4180/review/ > /dev/null && break; sleep 1; done
+          node scripts/smoke-review.mjs http://localhost:4180 || true
+          node scripts/shots-site.mjs http://localhost:4180 || true
+      - name: Publish screenshots
+        run: |
+          cd shots
+          git init -q -b ci-shots
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "screenshots for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-shots
