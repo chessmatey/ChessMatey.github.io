@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import type { BoardBadge } from '../lib/chess/badges'
+import { SquareBadge } from './SquareBadge'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { FILES, legalTargets, squareName, type PromotionPiece, type Target } from '../lib/chess/engine'
 import { premoveTargets } from '../lib/chess/premove'
@@ -16,6 +18,8 @@ export interface BoardProps {
   movableColor: Color | 'both' | null
   lastMove?: { from: Square; to: Square } | null
   checkSquare?: Square | null
+  /** Badges drawn on the corner of a square (checkmate, winner, brilliant move, ...). */
+  badges?: BoardBadge[]
   onMove: (from: Square, to: Square, promotion?: PromotionPiece) => void
   /** If set, this colour may queue a premove while it is the opponent's turn. */
   premoveColor?: Color | null
@@ -51,7 +55,7 @@ function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; s
   )
 }
 
-export function Board({ fen, orientation, movableColor, lastMove, checkSquare, onMove, premoveColor, premove, onPremove, onClearPremove }: BoardProps) {
+export function Board({ fen, orientation, movableColor, lastMove, checkSquare, badges, onMove, premoveColor, premove, onPremove, onClearPremove }: BoardProps) {
   const { settings } = useSettings()
   const theme = BOARD_THEMES[settings.boardTheme]
   const boardRef = useRef<HTMLDivElement>(null)
@@ -212,6 +216,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
             const target = targets.get(sq)
             const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq)
             const isCheck = checkSquare === sq
+            const badge = badges?.find((b) => b.square === sq)
             const dragging = drag?.moved && drag.from === sq
             let slideStyle: CSSProperties | undefined
             let pieceKey: string = sq + (cell ? cell.color + cell.type : '')
@@ -236,8 +241,19 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
                 {selected === sq && <div className="absolute inset-0 bg-sky-400/45" />}
                 {premove && (premove.from === sq || premove.to === sq) && <div className="absolute inset-0 bg-rose-500/45" data-premove />}
                 {isCheck && (
-                  <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(239,68,68,.95) 0%, rgba(239,68,68,.55) 45%, transparent 72%)' }} />
+                  <div className="cm-check absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(239,68,68,.95) 0%, rgba(239,68,68,.55) 45%, transparent 72%)' }} />
                 )}
+                {badge?.kind === 'brilliant' && (
+                  <>
+                    <div className="cm-brilliant-ring pointer-events-none absolute inset-0 z-[5]" />
+                    <div className="cm-sparkles pointer-events-none absolute inset-0 z-[25]" aria-hidden>
+                      {[0, 1, 2, 3, 4, 5].map((n) => (
+                        <i key={n} style={{ ['--a' as string]: `${n * 60 + 20}deg` }} />
+                      ))}
+                    </div>
+                  </>
+                )}
+                {badge?.kind === 'winner' && <div className="cm-winner-glow pointer-events-none absolute inset-0 z-[5]" />}
                 {col === 0 && (
                   <span className="pointer-events-none absolute left-[4%] top-[2%] text-[2.2cqw] font-semibold" style={{ color: isLight ? theme.dark : theme.light }}>
                     {rank}
@@ -249,10 +265,15 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, o
                   </span>
                 )}
                 {cell && (
-                  <div key={pieceKey} className="relative z-10 flex h-full w-full items-center justify-center" style={{ ...slideStyle, opacity: dragging ? 0.3 : 1 }}>
+                  <div key={pieceKey} className="relative z-10 flex h-full w-full items-center justify-center" style={{
+                      ...slideStyle,
+                      ...(badge?.kind === 'checkmate' ? { animation: 'cm-topple 650ms 380ms cubic-bezier(.5,0,.9,.6) forwards', transformOrigin: '50% 100%' } : {}),
+                      opacity: dragging ? 0.3 : 1,
+                    }}>
                     <PieceGlyph type={cell.type} color={cell.color} style={settings.pieceStyle} />
                   </div>
                 )}
+                {badge && <SquareBadge kind={badge.kind} />}
                 {settings.showLegalMoves && target && !target.capture && (
                   <div className="pointer-events-none absolute z-20 h-[28%] w-[28%] rounded-full bg-black/25" />
                 )}

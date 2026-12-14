@@ -14,6 +14,7 @@ import {
 import { playSound } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import { classifyTimeControl, describeTimeControl } from '../../shared/timeControl.ts'
+import { endBadges } from '../lib/chess/badges'
 
 const ABANDON_MS = 60_000
 
@@ -140,6 +141,7 @@ export default function Game() {
   const shownFen = game ? (live ? game.fen : fens[shownIndex]) : START_FEN
   const lastMove = shownIndex > 0 && moves[shownIndex - 1] ? { from: moves[shownIndex - 1].uci.slice(0, 2) as Square, to: moves[shownIndex - 1].uci.slice(2, 4) as Square } : null
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(shownFen)), [shownFen])
+  const badges = useMemo(() => endBadges(shownFen), [shownFen])
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null)
@@ -280,7 +282,7 @@ export default function Game() {
             orientation={orientation}
             movableColor={active && myColor && live ? myColor : null}
             lastMove={lastMove}
-            checkSquare={checkSquare}
+            checkSquare={checkSquare} badges={badges}
             onMove={onMove}
             premoveColor={active && myColor && live ? myColor : null}
             premove={premove}

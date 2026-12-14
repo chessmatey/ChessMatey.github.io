@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js'
 import type { StockfishClient } from './stockfish'
-import { judgeMove, scoreToCp, uciToParts, type MoveJudgement, type Score } from './uci'
+import { judgeMove, scoreToCp, uciToParts, winPercent, type MoveJudgement, type Score } from './uci'
 
 /** sessionStorage key used to hand a finished local game to the analysis page. */
 export const ANALYSIS_KEY = 'chessmatey.analysis.pgn'
@@ -99,11 +99,62 @@ export async function analysePositions(
 }
 
 export interface MoveReport extends MoveJudgement {
+  /** a sound piece sacrifice: see isBrilliant */
+  brilliant: boolean
   index: number
   mover: 'w' | 'b'
   san: string
   /** the engine's preferred move in the position before this move, when it differs from the move played */
   betterSan: string | null
+}
+
+const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+
+/**
+ * True when `uci` leaves the piece it moves where it can be captured at a loss: either a lower-valued
+ * enemy piece can take it, or it is attacked and nothing of ours defends it. Pawns and kings never count,
+ * and neither does a capture that wins back at least as much as the piece that moved.
+ */
+export function isPieceSacrifice(fenBefore: string, uci: string): boolean {
+  const chess = new Chess(fenBefore)
+  const p = uciToParts(uci)
+  const mover = chess.turn()
+  const moving = chess.get(p.from as Square)
+  if (!moving || moving.type === 'p' || moving.type === 'k') return false
+  const taken = chess.get(p.to as Square)
+  const gain = taken ? PIECE_VALUE[taken.type] : 0
+  const value = PIECE_VALUE[moving.type]
+  let played
+  try {
+    played = chess.move({ from: p.from, to: p.to as Square, promotion: p.promotion })
+  } catch {
+    return false
+  }
+  if (!played || gain >= value) return false
+  const captures = chess.moves({ verbose: true }).filter((m) => m.to === p.to && m.captured)
+  if (captures.length === 0) return false
+  const cheapest = Math.min(...captures.map((m) => PIECE_VALUE[m.piece]))
+  if (cheapest < value) return true
+  // attacked only by equal-or-higher pieces: a sacrifice only if nothing of ours can take back
+  const taking = captures.find((m) => PIECE_VALUE[m.piece] === cheapest)!
+  chess.move(taking)
+  const recapture = chess.moves({ verbose: true }).some((m) => m.to === p.to && m.captured && chess.turn() === mover)
+  return !recapture
+}
+
+/**
+ * A "brilliant" move is a sound piece sacrifice: it gives up material, it is still one of the engine's best
+ * moves (under 2% winning chances lost), the mover was not already winning outright, and is not losing afterwards.
+ * These thresholds are this project's own choice, not Chess.com's, and they depend on the analysis depth.
+ */
+export function isBrilliant(fenBefore: string, uci: string, before: Score, after: Score, mover: 'w' | 'b'): boolean {
+  const sign = mover === 'w' ? 1 : -1
+  const wpBefore = winPercent(sign * scoreToCp(before))
+  const wpAfter = winPercent(sign * scoreToCp(after))
+  if (wpBefore - wpAfter >= 2) return false
+  if (wpBefore >= 90) return false
+  if (wpAfter < 45) return false
+  return isPieceSacrifice(fenBefore, uci)
 }
 
 export function reportMoves(game: ParsedGame, evals: PositionEval[]): MoveReport[] {
@@ -112,16 +163,18 @@ export function reportMoves(game: ParsedGame, evals: PositionEval[]): MoveReport
     const j = judgeMove(evals[i].score, evals[i + 1].score, mover)
     const best = evals[i].bestUci
     const betterSan = best && best !== game.ucis[i] && j.judgement !== 'best' ? pvToSan(game.fens[i], [best], 1)[0] ?? null : null
-    return { ...j, index: i, mover, san, betterSan }
+    const brilliant = isBrilliant(game.fens[i], game.ucis[i], evals[i].score, evals[i + 1].score, mover)
+    return { ...j, brilliant, index: i, mover, san, betterSan }
   })
 }
 
 export function summarise(reports: MoveReport[]) {
-  const blank = () => ({ inaccuracy: 0, mistake: 0, blunder: 0, missedWin: 0 })
+  const blank = () => ({ brilliant: 0, inaccuracy: 0, mistake: 0, blunder: 0, missedWin: 0 })
   const s = { w: blank(), b: blank() }
   for (const r of reports) {
     if (r.judgement === 'inaccuracy' || r.judgement === 'mistake' || r.judgement === 'blunder') s[r.mover][r.judgement]++
     if (r.missedWin) s[r.mover].missedWin++
+    if (r.brilliant) s[r.mover].brilliant++
   }
   return s
 }

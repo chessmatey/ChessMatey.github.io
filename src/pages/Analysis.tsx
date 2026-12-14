@@ -11,6 +11,7 @@ import { EngineUnavailableError, StockfishClient } from '../lib/engine/stockfish
 import { formatScore, winPercent, scoreToCp, type Judgement } from '../lib/engine/uci'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import { endBadges, moveBadge } from '../lib/chess/badges'
 
 const BADGE: Record<Judgement, { label: string; cls: string }> = {
   best: { label: '', cls: '' },
@@ -129,6 +130,7 @@ export default function Analysis() {
   const lastMove = lastUci ? { from: lastUci.slice(0, 2) as Square, to: lastUci.slice(2, 4) as Square } : null
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(shownFen)), [shownFen])
   const current = !variation && index > 0 ? reports[index - 1] : undefined
+  const badges = useMemo(() => (variation ? [] : [...endBadges(shownFen), ...moveBadge(current, lastMove?.to)]), [variation, shownFen, current, lastMove?.to])
   const currentEval = !variation && evals ? evals[Math.min(index, evals.length - 1)] : null
 
   const onMove = (from: Square, to: Square, promotion?: PromotionPiece) => {
@@ -194,7 +196,7 @@ export default function Analysis() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
           <section className="space-y-3">
-            <Board fen={shownFen} orientation={flipped ? 'b' : 'w'} movableColor="both" lastMove={lastMove} checkSquare={checkSquare} onMove={onMove} />
+            <Board fen={shownFen} orientation={flipped ? 'b' : 'w'} movableColor="both" lastMove={lastMove} checkSquare={checkSquare} badges={badges} onMove={onMove} />
             <div className="flex flex-wrap gap-1" role="group" aria-label="Move navigation">
               <button className="btn-secondary !px-3 !py-1.5" onClick={() => { setVariation(null); setIndex(0) }} aria-label="First position">⏮</button>
               <button className="btn-secondary !px-3 !py-1.5" onClick={() => { setVariation(null); setIndex((i) => Math.max(0, i - 1)) }} aria-label="Previous move">◀</button>
@@ -253,6 +255,7 @@ export default function Analysis() {
                 {current && (
                   <div className="card !p-4 text-sm" aria-live="polite">
                     <p><strong className="font-mono">{Math.ceil(current.index / 2 + 0.5)}{current.mover === 'w' ? '.' : '...'} {current.san}</strong>{' '}
+                      {current.brilliant && <span className="mr-1 font-bold text-teal-500">Brilliant move!</span>}
                       {current.judgement === 'best' || current.judgement === 'good' ? <span className="text-mint-600">{current.judgement === 'best' ? 'Best or near-best' : 'Good'}</span>
                         : <span className={`font-semibold capitalize ${BADGE[current.judgement].cls}`}>{current.judgement}</span>}
                       {currentEval && <span className="ml-2 text-ink-400">Eval {formatScore(currentEval.score)}</span>}</p>
@@ -265,8 +268,8 @@ export default function Analysis() {
                   <table className="w-full text-sm">
                     <thead><tr className="text-left text-xs uppercase text-ink-400"><th /><th>White</th><th>Black</th></tr></thead>
                     <tbody>
-                      {(['inaccuracy', 'mistake', 'blunder', 'missedWin'] as const).map((k) => (
-                        <tr key={k}><td className="py-1 capitalize">{k === 'missedWin' ? 'Missed wins' : `${k}s`}</td><td className="font-bold">{summary.w[k]}</td><td className="font-bold">{summary.b[k]}</td></tr>
+                      {(['brilliant', 'inaccuracy', 'mistake', 'blunder', 'missedWin'] as const).map((k) => (
+                        <tr key={k}><td className="py-1 capitalize">{k === 'missedWin' ? 'Missed wins' : k === 'brilliant' ? 'Brilliant moves' : `${k}s`}</td><td className="font-bold">{summary.w[k]}</td><td className="font-bold">{summary.b[k]}</td></tr>
                       ))}
                     </tbody>
                   </table>

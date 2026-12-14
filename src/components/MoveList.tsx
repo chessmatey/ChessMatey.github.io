@@ -25,7 +25,7 @@ export function MoveList({ sans, current, onSelect }: Props) {
       ref={idx === current ? activeRef : undefined}
       onClick={() => onSelect(idx)}
       className={`rounded px-2 py-0.5 text-left font-mono text-[13px] transition ${
-        idx === current ? 'bg-gold-500 font-bold text-ink-950' : 'hover:bg-ink-100 dark:hover:bg-ink-800'
+        idx === current ? 'bg-grass-500 font-bold text-white' : 'hover:bg-ink-100 dark:hover:bg-ink-800'
       }`}
     >
       {sans[idx]}

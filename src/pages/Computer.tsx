@@ -14,6 +14,7 @@ import { uciToParts } from '../lib/engine/uci'
 import { playSound } from '../lib/sound'
 import { initialClock, type ClockState, type Side } from '../../shared/clock.ts'
 import { PRESETS, describeTimeControl, type TimeControl } from '../../shared/timeControl.ts'
+import { endBadges } from '../lib/chess/badges'
 
 type Phase = 'setup' | 'playing' | 'over'
 
@@ -193,6 +194,7 @@ export default function Computer() {
   const shownFen = fens[Math.min(viewIndex, fens.length - 1)]
   const shownMove = viewIndex > 0 ? moves[viewIndex - 1] : null
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(shownFen)), [shownFen])
+  const badges = useMemo(() => endBadges(shownFen), [shownFen])
   const turn = chessRef.current.turn()
   const top: Color = userColor === 'w' ? 'b' : 'w'
   const engineName = `Stockfish · ${level.label}`
@@ -206,7 +208,7 @@ export default function Computer() {
         <ClockFace label={engineName} sub={thinking ? 'thinking…' : undefined} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
         <div className="relative">
           <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : setupCanMove ? 'w' : null}
-            lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null} checkSquare={checkSquare} onMove={onMove} />
+            lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null} checkSquare={checkSquare} badges={badges} onMove={onMove} />
           {phase === 'over' && outcome && showResult && (
             <div className="absolute inset-0 z-50 flex items-center justify-center rounded-xl bg-ink-950/70 p-4 backdrop-blur-sm" role="dialog" aria-label="Game result">
               <div className="fade-up card w-full max-w-xs text-center">

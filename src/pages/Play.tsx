@@ -24,6 +24,7 @@ import {
   validateTimeControl,
   type TimeControl,
 } from '../../shared/timeControl.ts'
+import { endBadges } from '../lib/chess/badges'
 
 type Phase = 'setup' | 'playing' | 'over'
 
@@ -76,6 +77,7 @@ export default function Play() {
   const live = viewIndex === moves.length
   const shownMove = viewIndex > 0 ? moves[viewIndex - 1] : null
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(shownFen)), [shownFen])
+  const badges = useMemo(() => endBadges(shownFen), [shownFen])
   const turn = chessRef.current.turn()
 
   const startGame = useCallback(
@@ -228,7 +230,7 @@ export default function Play() {
         orientation={orientation}
         movableColor={(canAct && live) || phase === 'setup' ? 'both' : null}
         lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null}
-        checkSquare={checkSquare}
+        checkSquare={checkSquare} badges={badges}
         onMove={onBoardMove}
       />
       {phase === 'over' && outcome && showResult && (
