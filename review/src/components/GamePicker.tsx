@@ -188,7 +188,7 @@ export function GamePicker({ onLoad, error, loading, initialUsername, autoFetch,
         <div className="flex gap-2">
           {canReadClipboard && (
             <button
-              className="cc-btn-secondary flex-1 h-10 rounded-[5px] text-sm font-semibold disabled:opacity-40 whitespace-nowrap"
+              className="cc-btn-secondary flex-1 min-w-0 px-2 h-10 rounded-[5px] text-sm font-semibold disabled:opacity-40 whitespace-nowrap overflow-hidden text-ellipsis"
               disabled={busy}
               onClick={handlePaste}
             >
@@ -196,14 +196,14 @@ export function GamePicker({ onLoad, error, loading, initialUsername, autoFetch,
             </button>
           )}
           <button
-            className="cc-btn-secondary flex-1 h-10 rounded-[5px] text-sm font-semibold disabled:opacity-40 whitespace-nowrap"
+            className="cc-btn-secondary flex-1 min-w-0 px-2 h-10 rounded-[5px] text-sm font-semibold disabled:opacity-40 whitespace-nowrap overflow-hidden text-ellipsis"
             disabled={!username.trim() || busy}
             onClick={handleFetch}
           >
             {isLoading ? 'Loading…' : 'Recent Games ▾'}
           </button>
           <button
-            className={`cc-btn-secondary h-10 px-4 rounded-[5px] text-sm font-semibold whitespace-nowrap ${
+            className={`cc-btn-secondary shrink-0 h-10 px-3 rounded-[5px] text-sm font-semibold whitespace-nowrap ${
               showManual ? 'text-white' : ''
             }`}
             aria-pressed={showManual}

@@ -20,7 +20,7 @@ const en: Dict = {
   'more.practice': 'Practise mistakes', 'more.practice.d': 'Replay positions where you went wrong.',
   'more.editor': 'Board editor', 'more.editor.d': 'Set up any position and play it against the computer.',
   'more.openings': 'Opening explorer', 'more.openings.d': 'Browse lines and the ideas behind them.',
-  'more.analysis': 'Game analysis', 'more.analysis.d': 'Stockfish review of any game.',
+  'more.analysis': 'Game analysis', 'more.analysis.d': 'Quick engine evaluation of any game.',
   'more.review': 'Game review', 'more.review.d': 'Move-by-move coach: brilliant moves, mistakes and accuracy.',
   'more.clock': 'Chess clock', 'more.clock.d': 'A tap clock for over-the-board games.',
   'more.moderation': 'Moderation', 'more.moderation.d': 'Reports and suspensions (admins only).',

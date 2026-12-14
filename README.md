@@ -154,3 +154,12 @@ The mapping lives in `skill_start_rating()` / `handle_new_user()` (migrations `0
 ### Chess clock (over-the-board)
 
 `/clock` is a tap clock for games with a real board: presets from 1 minute to 90 | 30, custom times, increment or simple delay, a different time for Black (handicap), the top clock turned upside down for face-to-face play, tenths of a second under 20 s, pause/reset, sound and vibration, wake lock (screen stays on) and full screen. The logic lives in `src/lib/clock/physicalClock.ts` and is unit-tested with an injected clock.
+
+
+## Game Review (`/review/`)
+
+`review/` is a separate Vite app, based on [JohanBruns/chess-game-review](https://github.com/JohanBruns/chess-game-review) (MIT, see `review/LICENSE`),
+served by the Pages workflow at `/review/`. It runs Stockfish 18 in the browser and classifies every move (Brilliant, Great, Best, Book, Mistake, Blunder...),
+shows accuracy and an evaluation graph, and turns your mistakes into puzzles. Finished computer, local and online games have a **Full game review** button
+that opens it with the game as a `?pgn=` link. Not carried over from the original: the Vercel serverless functions, push notifications, service worker and analytics.
+CI builds and tests it (`review` job) and the deploy workflow analyses a real game with Stockfish in headless Chromium before publishing (`scripts/smoke-review.mjs`).
