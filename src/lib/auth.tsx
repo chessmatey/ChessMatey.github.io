@@ -17,6 +17,11 @@ interface AuthCtx {
 
 const AuthContext = createContext<AuthCtx | null>(null)
 
+/** True when the sign-in page is offering a social login, so the hint above is accurate. */
+function isProviderHint(): boolean {
+  return typeof document !== 'undefined' && /Continue with (Google|GitHub)/.test(document.body.innerText)
+}
+
 const NOT_CONFIGURED = 'Accounts are not available: the Supabase environment variables are not set.'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -52,7 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           options: { data: { username, skill_level: isSkillLevel(skillLevel) ? skillLevel : DEFAULT_SKILL }, emailRedirectTo: window.location.origin },
         })
-        return error ? error.message : null
+        if (!error) return null
+        if (/sending (confirmation )?email|rate limit|not authorized/i.test(error.message)) {
+          return "We couldn't send the confirmation email right now. Please try again in a little while" + (isProviderHint() ? ', or continue with Google.' : '.')
+        }
+        return error.message
       },
       async signIn(email, password) {
         if (!supabase) return NOT_CONFIGURED
