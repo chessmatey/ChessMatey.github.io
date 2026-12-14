@@ -52,6 +52,9 @@
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-500;
   }
+  .btn-sm {
+    @apply !rounded-lg !px-2.5 !py-1 !text-xs;
+  }
   .icon-btn {
     @apply inline-grid h-10 w-10 place-items-center rounded-xl border border-ink-200 bg-white text-ink-600 transition hover:border-ink-300 hover:text-ink-900
       dark:border-white/10 dark:bg-white/5 dark:text-ink-200 dark:hover:border-white/20 dark:hover:text-white;
@@ -123,4 +126,12 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* tighter action buttons in the in-game side panel */
+.compact-actions > button,
+.compact-actions > a {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  border-radius: 0.6rem;
 }

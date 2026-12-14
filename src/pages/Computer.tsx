@@ -201,8 +201,8 @@ export default function Computer() {
   const setupCanMove = phase === 'setup' && colorChoice === 'w' && !loadingEngine && new Chess(startFen).turn() === 'w'
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-15rem))))_1fr]">
-      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-15rem)))] space-y-2" aria-label="Game board">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-11.5rem))))_minmax(0,24rem)] lg:justify-center">
+      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-11.5rem)))] space-y-2" aria-label="Game board">
         <ClockFace label={engineName} sub={thinking ? 'thinking…' : undefined} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
         <div className="relative">
           <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : setupCanMove ? 'w' : null}
@@ -226,7 +226,7 @@ export default function Computer() {
         <ClockFace label="You" ms={activeTc ? clock[userColor] : null} active={phase === 'playing' && turn === userColor} low={clock[userColor] < 20_000} />
       </section>
 
-      <aside className="space-y-4">
+      <aside className="space-y-3">
         {phase === 'setup' ? (
           <div className="card fade-up space-y-5">
             <div>
@@ -270,20 +270,20 @@ export default function Computer() {
           </div>
         ) : (
           <>
-            <div className="card">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold">Moves</h2>
+            <div className="card !p-3">
+              <div className="mb-1.5 flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500 dark:text-ink-300">Moves</h2>
                 <div className="flex gap-1" role="group" aria-label="Move navigation">
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(0)} disabled={viewIndex === 0} aria-label="First position">⏮</button>
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex((v) => Math.max(0, v - 1))} disabled={viewIndex === 0} aria-label="Previous move">◀</button>
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex((v) => Math.min(moves.length, v + 1))} disabled={live} aria-label="Next move">▶</button>
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(moves.length)} disabled={live} aria-label="Latest position">⏭</button>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex(0)} disabled={viewIndex === 0} aria-label="First position">⏮</button>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex((v) => Math.max(0, v - 1))} disabled={viewIndex === 0} aria-label="Previous move">◀</button>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex((v) => Math.min(moves.length, v + 1))} disabled={live} aria-label="Next move">▶</button>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex(moves.length)} disabled={live} aria-label="Latest position">⏭</button>
                 </div>
               </div>
               <MoveList sans={moves.map((m) => m.san)} current={viewIndex - 1} onSelect={(i) => setViewIndex(i + 1)} />
             </div>
             {error && <p role="alert" className="card !border-red-500/40 text-sm font-medium text-red-500">{error}</p>}
-            <div className="card grid grid-cols-2 gap-2">
+            <div className="card compact-actions grid grid-cols-2 gap-1.5 !p-3">
               <button className="btn-secondary" onClick={takeback} disabled={phase !== 'playing' || thinking || moves.length === 0}>Take back</button>
               <button className="btn-danger" onClick={resign} disabled={phase !== 'playing'}>Resign</button>
               <button className="btn-secondary" onClick={start} disabled={loadingEngine}>Restart</button>

@@ -68,7 +68,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-ink-200/60 bg-white/80 backdrop-blur-xl dark:border-white/5 dark:bg-ink-950/75">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 lg:gap-8">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 lg:gap-8">
           <Link to="/" aria-label="chessmatey home" className="shrink-0">
             <Logo />
           </Link>
@@ -80,7 +80,7 @@ export function Layout() {
                 className={({ isActive }) =>
                   `relative rounded-lg px-3 py-2 text-sm font-semibold transition ${
                     isActive
-                      ? 'text-ink-900 after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-gold-500 dark:text-white'
+                      ? 'text-ink-900 after:absolute after:inset-x-3 after:-bottom-[9px] after:h-0.5 after:rounded-full after:bg-gold-500 dark:text-white'
                       : 'text-ink-500 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-white/5 dark:hover:text-white'
                   }`
                 }
@@ -160,7 +160,7 @@ export function Layout() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:pb-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:pb-12">
         <Outlet />
       </main>
 

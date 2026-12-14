@@ -271,8 +271,8 @@ export default function Game() {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-15rem))))_1fr]">
-      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-15rem)))] space-y-2" aria-label="Game board">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-11.5rem))))_minmax(0,24rem)] lg:justify-center">
+      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-11.5rem)))] space-y-2" aria-label="Game board">
         <ClockFace label={name(top)} sub={ratingOf(top)} ms={clockMs(top)} active={active && turn === top} low={clockMs(top) < 20_000} />
         <div className="relative">
           <Board
@@ -332,9 +332,9 @@ export default function Game() {
         <ClockFace label={name(orientation)} sub={ratingOf(orientation)} ms={clockMs(orientation)} active={active && turn === orientation} low={clockMs(orientation) < 20_000} />
       </section>
 
-      <aside className="space-y-4">
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
+      <aside className="space-y-3">
+        <div className="card !p-3">
+          <div className="mb-1.5 flex items-center justify-between">
             <h1 className="font-display text-lg font-bold">
               {name('w')} vs {name('b')}
             </h1>
@@ -342,10 +342,10 @@ export default function Game() {
           </div>
           <MoveList sans={moves.map((m) => m.san)} current={shownIndex - 1} onSelect={(i) => setViewIndex(i + 1 >= moves.length ? null : i + 1)} />
           <div className="mt-2 flex gap-1" role="group" aria-label="Move navigation">
-            <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(0)} disabled={shownIndex === 0} aria-label="First position">⏮</button>
-            <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(Math.max(0, shownIndex - 1))} disabled={shownIndex === 0} aria-label="Previous move">◀</button>
-            <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(shownIndex + 1 >= moves.length ? null : shownIndex + 1)} disabled={live} aria-label="Next move">▶</button>
-            <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(null)} disabled={live} aria-label="Latest position">⏭</button>
+            <button className="btn-secondary btn-sm" onClick={() => setViewIndex(0)} disabled={shownIndex === 0} aria-label="First position">⏮</button>
+            <button className="btn-secondary btn-sm" onClick={() => setViewIndex(Math.max(0, shownIndex - 1))} disabled={shownIndex === 0} aria-label="Previous move">◀</button>
+            <button className="btn-secondary btn-sm" onClick={() => setViewIndex(shownIndex + 1 >= moves.length ? null : shownIndex + 1)} disabled={live} aria-label="Next move">▶</button>
+            <button className="btn-secondary btn-sm" onClick={() => setViewIndex(null)} disabled={live} aria-label="Latest position">⏭</button>
           </div>
           {!myColor && <p className="mt-2 text-xs font-medium text-gold-600 dark:text-gold-400">You are spectating this game.</p>}
         </div>
@@ -372,7 +372,7 @@ export default function Game() {
         )}
 
         {active && myColor && (
-          <div className="card grid grid-cols-2 gap-2">
+          <div className="card compact-actions grid grid-cols-2 gap-1.5 !p-3">
             <button className="btn-secondary" onClick={() => setFlip((f) => !f)}>Flip board</button>
             <button className="btn-secondary" onClick={() => run(() => offerDraw(id))} disabled={Boolean(iOffered)}>
               {iOffered ? 'Draw offered' : 'Offer draw'}

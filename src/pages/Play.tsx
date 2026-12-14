@@ -261,8 +261,8 @@ export default function Play() {
   )
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-15rem))))_1fr]">
-      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-15rem)))] space-y-2" aria-label="Game board">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-11.5rem))))_minmax(0,24rem)] lg:justify-center">
+      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-11.5rem)))] space-y-2" aria-label="Game board">
         <ClockFace
           label={sideName(top)}
           ms={activeTc ? clock[top] : null}
@@ -278,7 +278,7 @@ export default function Play() {
         />
       </section>
 
-      <aside className="space-y-4">
+      <aside className="space-y-3">
         {phase === 'setup' ? (
           <div className="card fade-up space-y-5">
             <div>
@@ -347,20 +347,20 @@ export default function Play() {
           </div>
         ) : (
           <>
-            <div className="card">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold">Moves</h2>
+            <div className="card !p-3">
+              <div className="mb-1.5 flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500 dark:text-ink-300">Moves</h2>
                 <div className="flex gap-1" role="group" aria-label="Move navigation">
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(0)} aria-label="First position" disabled={viewIndex === 0}>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex(0)} aria-label="First position" disabled={viewIndex === 0}>
                     ⏮
                   </button>
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex((v) => Math.max(0, v - 1))} aria-label="Previous move" disabled={viewIndex === 0}>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex((v) => Math.max(0, v - 1))} aria-label="Previous move" disabled={viewIndex === 0}>
                     ◀
                   </button>
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex((v) => Math.min(moves.length, v + 1))} aria-label="Next move" disabled={live}>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex((v) => Math.min(moves.length, v + 1))} aria-label="Next move" disabled={live}>
                     ▶
                   </button>
-                  <button className="btn-secondary !px-2.5 !py-1" onClick={() => setViewIndex(moves.length)} aria-label="Latest position" disabled={live}>
+                  <button className="btn-secondary btn-sm" onClick={() => setViewIndex(moves.length)} aria-label="Latest position" disabled={live}>
                     ⏭
                   </button>
                 </div>
@@ -385,8 +385,8 @@ export default function Play() {
               </div>
             )}
 
-            <div className="card space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+            <div className="card compact-actions space-y-2 !p-3">
+              <div className="compact-actions grid grid-cols-2 gap-1.5">
                 <button className="btn-secondary" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}>
                   Flip board
                 </button>
@@ -404,7 +404,7 @@ export default function Play() {
                 <input type="checkbox" checked={autoFlip} onChange={(e) => setAutoFlip(e.target.checked)} />
                 Flip the board after every move
               </label>
-              <button className="btn-secondary w-full" onClick={() => setPhase('setup')}>
+              <button className="btn-secondary w-full" onClick={() => setPhase('setup')} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8125rem' }}>
                 {phase === 'over' ? 'New game' : 'Abandon and set up a new game'}
               </button>
             </div>
