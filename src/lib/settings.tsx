@@ -26,7 +26,7 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  theme: 'system',
+  theme: 'dark',
   boardTheme: 'emerald',
   pieceStyle: 'classic',
   sound: true,

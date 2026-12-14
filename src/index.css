@@ -7,26 +7,22 @@
     @apply bg-ink-50 text-ink-900 antialiased;
   }
   html.dark {
-    @apply bg-ink-950 text-ink-100;
+    @apply bg-ink-800 text-ink-100;
   }
-  /* soft colour glows behind the page so it does not read as a flat grey wall */
+  /* a very soft glow in light mode only; dark mode is a flat charcoal like a chess lobby */
   html {
-    background-image:
-      radial-gradient(900px 480px at 88% -8%, rgba(242, 173, 28, 0.13), transparent 62%),
-      radial-gradient(760px 480px at -8% 6%, rgba(47, 191, 143, 0.09), transparent 62%);
+    background-image: radial-gradient(900px 480px at 88% -8%, rgba(129, 182, 76, 0.10), transparent 62%);
     background-attachment: fixed;
     background-repeat: no-repeat;
   }
   html.dark {
-    background-image:
-      radial-gradient(900px 480px at 88% -8%, rgba(242, 173, 28, 0.10), transparent 62%),
-      radial-gradient(760px 480px at -8% 6%, rgba(47, 191, 143, 0.07), transparent 62%);
+    background-image: none;
   }
   body {
     @apply min-h-screen font-sans;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-gold-500;
+    @apply outline-2 outline-offset-2 outline-grass-500;
   }
 }
 
@@ -35,15 +31,15 @@
     @apply rounded-2xl border border-ink-200/70 bg-white p-5 shadow-card dark:border-white/[.07] dark:bg-ink-900;
   }
   .card-hover {
-    @apply transition duration-200 hover:-translate-y-0.5 hover:border-gold-400/60 hover:shadow-lift;
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-grass-500/60 hover:shadow-lift;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150
       active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-gradient-to-b from-gold-400 to-gold-500 text-ink-950 shadow-[0_1px_0_rgba(255,255,255,.45)_inset,0_6px_16px_-6px_rgba(242,173,28,.65)]
-      hover:from-gold-300 hover:to-gold-400 hover:shadow-[0_1px_0_rgba(255,255,255,.45)_inset,0_10px_22px_-6px_rgba(242,173,28,.75)];
+    @apply btn border-b-4 border-grass-700 bg-grass-500 font-bold text-white shadow-sm
+      hover:bg-grass-400 active:translate-y-[2px] active:border-b-2;
   }
   .btn-secondary {
     @apply btn border border-ink-200 bg-white text-ink-800 hover:border-ink-300 hover:bg-ink-50
@@ -61,14 +57,14 @@
   }
   .input {
     @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-400
-      focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-500/30
+      focus:border-grass-500 focus:outline-none focus:ring-2 focus:ring-grass-500/30
       dark:border-white/10 dark:bg-ink-800 dark:text-ink-100;
   }
   .label {
     @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-300;
   }
   .eyebrow {
-    @apply text-xs font-bold uppercase tracking-[.18em] text-gold-600 dark:text-gold-400;
+    @apply text-xs font-bold uppercase tracking-[.18em] text-grass-600 dark:text-grass-400;
   }
   .section-title {
     @apply font-display text-2xl font-bold tracking-tight sm:text-3xl;

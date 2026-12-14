@@ -271,8 +271,8 @@ export default function Game() {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-11.5rem))))_minmax(0,24rem)] lg:justify-center">
-      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-11.5rem)))] space-y-2" aria-label="Game board">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-8.5rem))))_minmax(0,22rem)] lg:justify-center">
+      <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-8.5rem)))] space-y-2" aria-label="Game board">
         <ClockFace label={name(top)} sub={ratingOf(top)} ms={clockMs(top)} active={active && turn === top} low={clockMs(top) < 20_000} />
         <div className="relative">
           <Board

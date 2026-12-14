@@ -116,54 +116,40 @@ const FEATURES: { to: string; icon: IconName; title: string; text: string }[] = 
 function Guest() {
   return (
     <div className="space-y-16 pb-4">
-      <section className="fade-up relative overflow-hidden rounded-3xl bg-ink-950 ring-1 ring-white/10 px-6 py-10 text-white shadow-lift sm:px-10 md:py-14">
-        <div aria-hidden className="hero-grid absolute inset-0" />
-        <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-gold-500/25 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-mint-500/15 blur-3xl" />
-        <div className="relative grid items-center gap-10 md:grid-cols-[1.15fr_1fr]">
-          <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-gold-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-mint-400" /> Free to play · no account needed to start
-            </span>
-            <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
-              Play chess.
-              <br />
-              <span className="bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 bg-clip-text text-transparent">Get better.</span>
-            </h1>
-            <p className="max-w-lg text-lg leading-relaxed text-ink-200">
-              Online games with fair Elo, six levels of Stockfish, puzzles, lessons and analysis. Everything you need to enjoy chess and improve at it.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/online" className="btn-primary !px-7 !py-3.5 text-base">
-                Play now <Icon name="arrow" size={18} />
-              </Link>
-              <Link
-                to="/login?mode=signup"
-                className="btn !px-7 !py-3.5 border border-white/15 bg-white/5 text-base text-white hover:bg-white/10"
-              >
-                Create account
-              </Link>
-            </div>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm font-medium text-ink-200">
-              {['Real Stockfish engine', 'Server-verified Elo', 'Light and dark mode'].map((x) => (
-                <li key={x} className="flex items-center gap-1.5">
-                  <Icon name="check" size={16} className="text-mint-400" /> {x}
-                </li>
-              ))}
-            </ul>
+      <section className="fade-up grid items-center gap-8 pt-2 md:grid-cols-[minmax(0,max(320px,min(600px,calc(100dvh-7rem))))_1fr] md:gap-12">
+        <div className="mx-auto w-full max-w-[max(320px,min(600px,calc(100dvh-7rem)))]" aria-label="Example position from the Italian Game">
+          <Board
+            fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
+            orientation="w"
+            movableColor={null}
+            onMove={() => undefined}
+            lastMove={{ from: 'd2', to: 'd3' }}
+          />
+        </div>
+        <div className="space-y-6 text-center md:text-left">
+          <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+            Play Chess.
+            <br />
+            Get better.
+          </h1>
+          <p className="mx-auto max-w-md text-lg leading-relaxed text-ink-500 dark:text-ink-200 md:mx-0">
+            Online games with fair Elo, six levels of Stockfish, puzzles, lessons and analysis. Free, with nothing to install.
+          </p>
+          <div className="mx-auto grid max-w-md gap-3 md:mx-0">
+            <Link to="/online" className="btn-primary !rounded-2xl !py-4 text-xl">
+              Play now
+            </Link>
+            <Link to="/login?mode=signup" className="btn-secondary !rounded-2xl !py-3.5 text-base">
+              Create a free account
+            </Link>
           </div>
-          <div className="relative mx-auto w-full max-w-[440px]" aria-label="Example position from the Italian Game">
-            <div aria-hidden className="absolute -inset-3 rounded-[28px] bg-gradient-to-br from-gold-400/30 via-transparent to-mint-400/20 blur-xl" />
-            <div className="relative rotate-1 transition duration-500 hover:rotate-0">
-              <Board
-                fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5"
-                orientation="w"
-                movableColor={null}
-                onMove={() => undefined}
-                lastMove={{ from: 'd2', to: 'd3' }}
-              />
-            </div>
-          </div>
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-ink-500 dark:text-ink-300 md:justify-start">
+            {['Real Stockfish engine', 'Server-verified Elo', 'No ads'].map((x) => (
+              <li key={x} className="flex items-center gap-1.5">
+                <Icon name="check" size={16} className="text-grass-500" /> {x}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -176,12 +162,12 @@ function Guest() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <Link key={f.to} to={f.to} className="card card-hover group block">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-gold-400/15 text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-grass-500/15 text-grass-600 ring-1 ring-grass-500/30 dark:text-grass-400">
                 <Icon name={f.icon} size={22} />
               </span>
               <h3 className="mt-4 font-display text-lg font-bold">{f.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-500 dark:text-ink-300">{f.text}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gold-600 transition group-hover:gap-2 dark:text-gold-400">
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-grass-600 transition group-hover:gap-2 dark:text-grass-400">
                 Open <Icon name="arrow" size={16} />
               </span>
             </Link>
@@ -212,16 +198,16 @@ function Guest() {
         </ul>
       </section>
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-gold-400 to-gold-600 px-6 py-12 text-center text-ink-950 shadow-lift">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-grass-500 to-grass-700 px-6 py-12 text-center text-white shadow-lift">
         <div aria-hidden className="hero-grid absolute inset-0 opacity-30" />
         <div className="relative mx-auto max-w-xl">
           <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your next move is waiting</h2>
-          <p className="mt-2 font-medium text-ink-900/80">Jump into a game in seconds. No sign-up needed to play the computer or a friend on the same device.</p>
+          <p className="mt-2 font-medium text-white/85">Jump into a game in seconds. No sign-up needed to play the computer or a friend on the same device.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/online" className="btn !px-7 !py-3.5 bg-ink-950 text-base text-white hover:bg-ink-800">
+            <Link to="/online" className="btn !px-7 !py-3.5 border-b-4 border-black/40 bg-ink-900 text-base text-white hover:bg-ink-800">
               Play now
             </Link>
-            <Link to="/computer" className="btn !px-7 !py-3.5 border border-ink-950/20 bg-white/30 text-base hover:bg-white/50">
+            <Link to="/computer" className="btn !px-7 !py-3.5 border border-white/30 bg-white/15 text-base text-white hover:bg-white/25">
               Try the computer
             </Link>
           </div>

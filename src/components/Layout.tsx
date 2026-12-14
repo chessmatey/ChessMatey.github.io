@@ -7,21 +7,21 @@ import { backendConfigured, supabase } from '../lib/supabase'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
-const NAV: { to: string; key: string; icon: IconName }[] = [
-  { to: '/online', key: 'nav.play', icon: 'play' },
-  { to: '/computer', key: 'nav.computer', icon: 'cpu' },
-  { to: '/puzzles', key: 'nav.puzzles', icon: 'bulb' },
-  { to: '/learn', key: 'nav.learn', icon: 'book' },
-  { to: '/leaderboard', key: 'nav.ranks', icon: 'trophy' },
-  { to: '/friends', key: 'nav.friends', icon: 'users' },
-  { to: '/more', key: 'nav.more', icon: 'grid' },
+const NAV: { to: string; key: string; icon: IconName; tint: string }[] = [
+  { to: '/online', key: 'nav.play', icon: 'play', tint: 'text-amber-400' },
+  { to: '/computer', key: 'nav.computer', icon: 'cpu', tint: 'text-sky-400' },
+  { to: '/puzzles', key: 'nav.puzzles', icon: 'bulb', tint: 'text-orange-400' },
+  { to: '/learn', key: 'nav.learn', icon: 'book', tint: 'text-emerald-400' },
+  { to: '/leaderboard', key: 'nav.ranks', icon: 'trophy', tint: 'text-yellow-400' },
+  { to: '/friends', key: 'nav.friends', icon: 'users', tint: 'text-rose-400' },
+  { to: '/more', key: 'nav.more', icon: 'grid', tint: 'text-ink-300' },
 ]
 
-function ThemeToggle() {
+function ThemeToggle({ className = 'icon-btn' }: { className?: string }) {
   const { settings, update, isDark } = useSettings()
   return (
     <button
-      className="icon-btn"
+      className={className}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       onClick={() => update({ theme: isDark ? 'light' : 'dark' })}
       title={settings.theme === 'system' ? 'Following your system theme until you pick one' : undefined}
@@ -34,8 +34,9 @@ function ThemeToggle() {
 export function Layout() {
   const { user, signOut, loading } = useAuth()
   const navigate = useNavigate()
-  const [menu, setMenu] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const [menu, setMenu] = useState<'up' | 'down' | null>(null)
+  const upRef = useRef<HTMLDivElement>(null)
+  const downRef = useRef<HTMLDivElement>(null)
   const t = useT()
 
   // presence heartbeat for the "online" dot on friends lists
@@ -52,9 +53,10 @@ export function Layout() {
   useEffect(() => {
     if (!menu) return
     const onDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false)
+      const ref = menu === 'up' ? upRef : downRef
+      if (ref.current && !ref.current.contains(e.target as Node)) setMenu(null)
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(null)
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -65,145 +67,164 @@ export function Layout() {
 
   const name = (user?.user_metadata?.username as string | undefined) ?? 'Account'
 
+  const accountMenu = (placement: 'up' | 'down') => (
+    <div className="relative" ref={placement === 'up' ? upRef : downRef}>
+      <button
+        className="flex w-full items-center gap-2.5 rounded-xl border border-ink-200 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold transition hover:border-ink-300 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20"
+        onClick={() => setMenu((m) => (m === placement ? null : placement))}
+        aria-expanded={menu === placement}
+        aria-haspopup="menu"
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-gold-300 to-gold-500 text-sm font-bold uppercase text-ink-950">
+          {name.slice(0, 1)}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+        <Icon name="chevron" size={14} className="shrink-0 text-ink-400" />
+      </button>
+      {menu === placement && (
+        <div
+          role="menu"
+          className={`card fade-up absolute z-40 w-52 !rounded-xl !p-1.5 ${placement === 'up' ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2'}`}
+        >
+          <Link role="menuitem" to={`/u/${name}`} onClick={() => setMenu(null)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-ink-100 dark:hover:bg-white/5">
+            <Icon name="users" size={16} /> Profile
+          </Link>
+          <Link role="menuitem" to="/settings" onClick={() => setMenu(null)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-ink-100 dark:hover:bg-white/5">
+            <Icon name="settings" size={16} /> Settings
+          </Link>
+          <button
+            role="menuitem"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-100 dark:hover:bg-white/5"
+            onClick={async () => {
+              setMenu(null)
+              await signOut()
+              navigate('/')
+            }}
+          >
+            <Icon name="logout" size={16} /> Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-ink-200/60 bg-white/80 backdrop-blur-xl dark:border-white/5 dark:bg-ink-950/75">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 lg:gap-8">
+      {/* desktop: chess-lobby style sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-ink-200/70 bg-white dark:border-black/20 dark:bg-ink-900 lg:flex">
+        <Link to="/" aria-label="chessmatey home" className="px-5 pb-4 pt-5">
+          <Logo size={34} />
+        </Link>
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Main">
+          {NAV.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold transition ${
+                  isActive
+                    ? 'bg-ink-100 text-ink-900 dark:bg-white/10 dark:text-white'
+                    : 'text-ink-600 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-200 dark:hover:bg-white/5 dark:hover:text-white'
+                }`
+              }
+            >
+              <Icon name={n.icon} size={22} className={n.tint} />
+              {t(n.key)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="space-y-2 p-3">
+          {loading ? (
+            <div className="grid h-12 place-items-center"><span className="spinner" aria-label="Loading account" /></div>
+          ) : user ? (
+            accountMenu('up')
+          ) : (
+            <>
+              <Link to="/login?mode=signup" className="btn-primary w-full !py-3 text-[15px]">
+                Sign Up
+              </Link>
+              <Link to="/login" className="btn-secondary w-full !py-3 text-[15px]">
+                Log In
+              </Link>
+            </>
+          )}
+          <div className="flex items-center justify-between pt-1 text-sm font-semibold text-ink-500 dark:text-ink-300">
+            <Link to="/settings" className="flex items-center gap-2 rounded-lg px-2 py-2 hover:text-ink-900 dark:hover:text-white">
+              <Icon name="settings" size={18} /> Settings
+            </Link>
+            <ThemeToggle className="grid h-9 w-9 place-items-center rounded-lg hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" />
+          </div>
+        </div>
+      </aside>
+
+      {/* phones and tablets: compact top bar */}
+      <header className="sticky top-0 z-30 border-b border-ink-200/60 bg-white/85 backdrop-blur-xl dark:border-black/20 dark:bg-ink-900/90 lg:hidden">
+        <div className="mx-auto flex h-14 items-center gap-3 px-4">
           <Link to="/" aria-label="chessmatey home" className="shrink-0">
             <Logo />
           </Link>
-          <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="Main">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                className={({ isActive }) =>
-                  `relative rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                    isActive
-                      ? 'text-ink-900 after:absolute after:inset-x-3 after:-bottom-[9px] after:h-0.5 after:rounded-full after:bg-gold-500 dark:text-white'
-                      : 'text-ink-500 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-white/5 dark:hover:text-white'
-                  }`
-                }
-              >
-                {t(n.key)}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
             {loading ? (
               <span className="spinner" aria-label="Loading account" />
             ) : user ? (
-              <div className="relative" ref={menuRef}>
-                <button
-                  className="flex items-center gap-2 rounded-full border border-ink-200 bg-white py-1 pl-1 pr-3 text-sm font-semibold transition hover:border-ink-300 dark:border-white/10 dark:bg-ink-900 dark:hover:border-white/20"
-                  onClick={() => setMenu((m) => !m)}
-                  aria-expanded={menu}
-                  aria-haspopup="menu"
-                >
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-gold-300 to-gold-500 text-xs font-bold uppercase text-ink-950">
-                    {name.slice(0, 1)}
-                  </span>
-                  <span className="max-w-[8rem] truncate">{name}</span>
-                  <Icon name="chevron" size={14} className="text-ink-400" />
-                </button>
-                {menu && (
-                  <div role="menu" className="card fade-up absolute right-0 mt-2 w-52 !rounded-xl !p-1.5">
-                    <Link
-                      role="menuitem"
-                      to={`/u/${name}`}
-                      onClick={() => setMenu(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-ink-100 dark:hover:bg-white/5"
-                    >
-                      <Icon name="users" size={16} /> Profile
-                    </Link>
-                    <Link
-                      role="menuitem"
-                      to="/settings"
-                      onClick={() => setMenu(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-ink-100 dark:hover:bg-white/5"
-                    >
-                      <Icon name="settings" size={16} /> Settings
-                    </Link>
-                    <button
-                      role="menuitem"
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-100 dark:hover:bg-white/5"
-                      onClick={async () => {
-                        setMenu(false)
-                        await signOut()
-                        navigate('/')
-                      }}
-                    >
-                      <Icon name="logout" size={16} /> Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
+              <div className="w-44">{accountMenu('down')}</div>
             ) : (
-              <>
-                <Link to="/settings" className="icon-btn hidden sm:inline-flex" aria-label="Settings" title="Settings">
-                  <Icon name="settings" size={18} />
-                </Link>
-                <Link to="/login" className="btn-primary">
-                  Sign in
-                </Link>
-              </>
+              <Link to="/login" className="btn-primary">
+                Sign in
+              </Link>
             )}
           </div>
         </div>
       </header>
 
-      {!backendConfigured && (
-        <div className="bg-gold-300/30 px-4 py-2 text-center text-xs font-medium text-ink-800 dark:bg-gold-500/15 dark:text-gold-300">
-          Accounts, rankings and online play are off: set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (see README).
-          Local play works without them.
-        </div>
-      )}
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:pb-12">
-        <Outlet />
-      </main>
-
-      <footer className="border-t border-ink-200/60 bg-white/50 pb-24 dark:border-white/5 dark:bg-ink-950/50 md:pb-0">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div className="space-y-3">
-            <Logo />
-            <p className="max-w-xs text-sm text-ink-500 dark:text-ink-300">
-              Free chess for everyone: play online, train against Stockfish, solve puzzles and learn.
-            </p>
+      <div className="flex min-h-0 flex-1 flex-col lg:pl-56">
+        {!backendConfigured && (
+          <div className="bg-gold-300/30 px-4 py-2 text-center text-xs font-medium text-ink-800 dark:bg-gold-500/15 dark:text-gold-300">
+            Accounts, rankings and online play are off: set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (see README).
+            Local play works without them.
           </div>
-          {[
-            { title: 'Play', links: [['/online', 'Play online'], ['/computer', 'Vs computer'], ['/play', 'Two players'], ['/clock', 'Chess clock']] },
-            { title: 'Improve', links: [['/puzzles', 'Puzzles'], ['/learn', 'Lessons'], ['/openings', 'Openings'], ['/analysis', 'Analysis']] },
-            { title: 'About', links: [['/leaderboard', 'Leaderboard'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/settings', 'Settings']] },
-          ].map((col) => (
-            <div key={col.title}>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-ink-400">{col.title}</h2>
-              <ul className="mt-3 space-y-2 text-sm">
-                {col.links.map(([to, label]) => (
-                  <li key={to}>
-                    <Link to={to} className="text-ink-600 transition hover:text-gold-600 dark:text-ink-200 dark:hover:text-gold-400">
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <div className="border-t border-ink-200/60 py-4 text-center text-xs text-ink-400 dark:border-white/5">© {new Date().getFullYear()} chessmatey</div>
-      </footer>
+        )}
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:pb-12 lg:px-8">
+          <Outlet />
+        </main>
+
+        <footer className="border-t border-ink-200/60 bg-white/50 pb-24 dark:border-black/20 dark:bg-ink-900/40 lg:pb-0">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 lg:px-8">
+            {[
+              { title: 'Play', links: [['/online', 'Play online'], ['/computer', 'Vs computer'], ['/play', 'Two players'], ['/clock', 'Chess clock']] },
+              { title: 'Improve', links: [['/puzzles', 'Puzzles'], ['/learn', 'Lessons'], ['/openings', 'Openings'], ['/analysis', 'Analysis']] },
+              { title: 'About', links: [['/leaderboard', 'Leaderboard'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/settings', 'Settings']] },
+            ].map((col) => (
+              <div key={col.title}>
+                <h2 className="text-xs font-bold uppercase tracking-widest text-ink-400">{col.title}</h2>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {col.links.map(([to, label]) => (
+                    <li key={to}>
+                      <Link to={to} className="text-ink-600 transition hover:text-grass-600 dark:text-ink-200 dark:hover:text-grass-400">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-ink-200/60 py-4 text-center text-xs text-ink-400 dark:border-black/20">© {new Date().getFullYear()} chessmatey</div>
+        </footer>
+      </div>
 
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-ink-200/60 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/5 dark:bg-ink-950/90 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-ink-200/60 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-black/20 dark:bg-ink-900/95 lg:hidden"
       >
         {NAV.map((n) => (
           <NavLink
             key={n.to}
             to={n.to}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition ${isActive ? 'text-gold-600 dark:text-gold-400' : 'text-ink-500 dark:text-ink-300'}`
+              `flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition ${isActive ? 'text-grass-600 dark:text-grass-400' : 'text-ink-500 dark:text-ink-300'}`
             }
           >
             <Icon name={n.icon} size={21} />
