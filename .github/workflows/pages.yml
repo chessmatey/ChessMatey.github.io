@@ -41,10 +41,34 @@ jobs:
           npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
           node scripts/smoke.mjs
+      # Game Review (review/) is its own Vite app with base /review/; it is merged into the site build.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build Game Review
+        working-directory: review
+        run: |
+          npm ci
+          npm test
+          npm run build
       - name: Single-page-app fallback and no Jekyll processing
         run: |
           cp dist/index.html dist/404.html
+          cp -r review/dist dist/review
           touch dist/.nojekyll
+      - name: Game Review smoke test (merged site, real Stockfish analysis)
+        env:
+          SHOT_DIR: shots
+        run: |
+          node scripts/serve-dist.mjs dist 4180 > serve.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://localhost:4180/review/ > /dev/null && break; sleep 1; done
+          node scripts/smoke-review.mjs http://localhost:4180
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-shots
+          path: shots
+          if-no-files-found: ignore
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -83,3 +107,5 @@ jobs:
           curl -s https://chessmatey.github.io/ | head -c 1500
           echo
           node scripts/smoke.mjs https://chessmatey.github.io
+      - name: Smoke test Game Review on the deployed URL
+        run: node scripts/smoke-review.mjs https://chessmatey.github.io

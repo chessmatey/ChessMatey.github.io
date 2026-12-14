@@ -1,0 +1,51 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`classification snapshot > 147779282758 1`] = `
+{
+  "accuracy": {
+    "black": 95.5,
+    "white": 80.1,
+  },
+  "classes": "kkBEBEgBgEgEEEEEgBX!EBiBEBBEEgEBBgBEggBBEEiBEBiiBEBgiB",
+}
+`;
+
+exports[`classification snapshot > 170666529854 1`] = `
+{
+  "accuracy": {
+    "black": 40.6,
+    "white": 100,
+  },
+  "classes": "kkkkkkkkkk!BGXB",
+}
+`;
+
+exports[`classification snapshot > 170984117356 1`] = `
+{
+  "accuracy": {
+    "black": 44,
+    "white": 63.7,
+  },
+  "classes": "kkkkkkkgBBiBgBigBgEBmmgBBgBgmmEEBBBXxEBBBXGgBf!fB",
+}
+`;
+
+exports[`classification snapshot > 170988770322 1`] = `
+{
+  "accuracy": {
+    "black": 81.4,
+    "white": 75.6,
+  },
+  "classes": "kkkEBBBBgiBXGgxBGgmEBmBBBggBBEggEgmGiBBmBgBEBEEgXEXmEmXGBiiBiBBiBEiBEEBBEBBBEEEEEEEBEEBEBEfBEBBBfEEEfEEEEBBE",
+}
+`;
+
+exports[`classification snapshot > 171190174548 1`] = `
+{
+  "accuracy": {
+    "black": 65.6,
+    "white": 72.2,
+  },
+  "classes": "kkkkkkkkBgBiEBimBBgiXBEEXXXBEgBmmmBBgBEBgXGBEgiBgBBiEBBBmGiBXXBXGEBBBEEEEE",
+}
+`;

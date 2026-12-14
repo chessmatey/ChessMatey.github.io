@@ -25,6 +25,7 @@ import {
   type TimeControl,
 } from '../../shared/timeControl.ts'
 import { endBadges } from '../lib/chess/badges'
+import { openReview } from '../lib/review'
 
 type Phase = 'setup' | 'playing' | 'over'
 
@@ -189,18 +190,22 @@ export default function Play() {
 
   const resign = (side: Side) => finish({ result: side === 'w' ? 'black' : 'white', reason: 'resignation' })
 
-  const copyPgn = async () => {
+  const gamePgn = () => {
     const chess = new Chess()
     moves.forEach((m) => chess.move(m.san))
     chess.setHeader('Event', 'chessmatey local game')
     chess.setHeader('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'))
     if (outcome) chess.setHeader('Result', outcome.result === 'white' ? '1-0' : outcome.result === 'black' ? '0-1' : '1/2-1/2')
+    return chess.pgn()
+  }
+  const copyPgn = async () => {
+    const pgn = gamePgn()
     try {
-      await navigator.clipboard.writeText(chess.pgn())
+      await navigator.clipboard.writeText(pgn)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      window.prompt('Copy the PGN:', chess.pgn())
+      window.prompt('Copy the PGN:', pgn)
     }
   }
 
@@ -246,11 +251,14 @@ export default function Play() {
               <button className="btn-primary" onClick={rematch}>
                 Rematch
               </button>
+              <button className="btn-secondary" onClick={() => openReview(gamePgn())}>
+                Full game review
+              </button>
               <button className="btn-secondary" onClick={copyPgn}>
                 {copied ? 'PGN copied' : 'Copy PGN'}
               </button>
               <button className="btn-secondary" onClick={() => setShowResult(false)}>
-                Review game
+                View board
               </button>
               <button className="btn-secondary" onClick={() => setPhase('setup')}>
                 New game setup

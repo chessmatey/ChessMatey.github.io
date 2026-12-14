@@ -21,6 +21,7 @@ const en: Dict = {
   'more.editor': 'Board editor', 'more.editor.d': 'Set up any position and play it against the computer.',
   'more.openings': 'Opening explorer', 'more.openings.d': 'Browse lines and the ideas behind them.',
   'more.analysis': 'Game analysis', 'more.analysis.d': 'Stockfish review of any game.',
+  'more.review': 'Game review', 'more.review.d': 'Move-by-move coach: brilliant moves, mistakes and accuracy.',
   'more.clock': 'Chess clock', 'more.clock.d': 'A tap clock for over-the-board games.',
   'more.moderation': 'Moderation', 'more.moderation.d': 'Reports and suspensions (admins only).',
   'settings.language': 'Language', 'settings.language.hint': 'Applies to menus and the More page; the rest is still English.',

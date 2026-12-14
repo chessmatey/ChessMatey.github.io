@@ -15,6 +15,7 @@ import { playSound } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import { classifyTimeControl, describeTimeControl } from '../../shared/timeControl.ts'
 import { endBadges } from '../lib/chess/badges'
+import { openReview } from '../lib/review'
 
 const ABANDON_MS = 60_000
 
@@ -234,6 +235,17 @@ export default function Game() {
 
   const orientation: Color = flip ? (myColor === 'b' ? 'w' : 'b') : (myColor ?? 'w')
   const top: Color = orientation === 'w' ? 'b' : 'w'
+  const gamePgn = () => {
+    const chess = new Chess()
+    for (const m of moves) { try { chess.move(m.san) } catch { break } }
+    chess.setHeader('Event', game.rated ? 'chessmatey rated game' : 'chessmatey game')
+    chess.setHeader('White', name('w'))
+    chess.setHeader('Black', name('b'))
+    if (game.white_rating_before != null) chess.setHeader('WhiteElo', String(Math.round(game.white_rating_before)))
+    if (game.black_rating_before != null) chess.setHeader('BlackElo', String(Math.round(game.black_rating_before)))
+    if (outcome) chess.setHeader('Result', outcome.result === 'white' ? '1-0' : outcome.result === 'black' ? '0-1' : '1/2-1/2')
+    return chess.pgn()
+  }
   const name = (c: Color) => names[(c === 'w' ? game.white_id : game.black_id) ?? ''] ?? (c === 'w' ? 'White' : 'Black')
   const ratingOf = (c: Color) => {
     const r = c === 'w' ? game.white_rating_before : game.black_rating_before
@@ -323,7 +335,8 @@ export default function Game() {
                     </button>
                   )}
                   {game.tournament_id && <Link to={`/tournaments/${game.tournament_id}`} className="btn-primary">Back to tournament</Link>}
-                  <button className="btn-secondary" onClick={() => setShowResult(false)}>Review game</button>
+                  <button className="btn-secondary" onClick={() => openReview(gamePgn())}>Full game review</button>
+                  <button className="btn-secondary" onClick={() => setShowResult(false)}>View board</button>
                   <button className="btn-secondary" onClick={() => copy(window.location.href, 'share')}>{copied === 'share' ? 'Link copied' : 'Share game link'}</button>
                   <Link to="/online" className="btn-secondary">Back to lobby</Link>
                 </div>

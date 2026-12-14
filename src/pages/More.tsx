@@ -15,6 +15,7 @@ const ITEMS = [
   { to: '/editor', key: 'editor', icon: '✎' },
   { to: '/openings', key: 'openings', icon: '♘' },
   { to: '/analysis', key: 'analysis', icon: '⌕' },
+  { to: '/review/', key: 'review', icon: '✓', external: true },
 ]
 
 export default function More() {
@@ -35,15 +36,23 @@ export default function More() {
         <p className="text-sm text-ink-500 dark:text-ink-300">{t('more.subtitle')}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((i) => (
-          <Link key={i.to} to={i.to} className="card card-hover flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-xl text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400" aria-hidden>{i.icon}</span>
-            <span>
-              <span className="block font-semibold">{t(`more.${i.key}`)}</span>
-              <span className="block text-sm text-ink-500 dark:text-ink-300">{t(`more.${i.key}.d`)}</span>
-            </span>
-          </Link>
-        ))}
+        {items.map((i) => {
+          const body = (
+            <>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-xl text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400" aria-hidden>{i.icon}</span>
+              <span>
+                <span className="block font-semibold">{t(`more.${i.key}`)}</span>
+                <span className="block text-sm text-ink-500 dark:text-ink-300">{t(`more.${i.key}.d`)}</span>
+              </span>
+            </>
+          )
+          // The review app is a separate page, so it gets a plain link.
+          return 'external' in i && i.external ? (
+            <a key={i.to} href={i.to} className="card card-hover flex items-start gap-3">{body}</a>
+          ) : (
+            <Link key={i.to} to={i.to} className="card card-hover flex items-start gap-3">{body}</Link>
+          )
+        })}
       </div>
     </div>
   )

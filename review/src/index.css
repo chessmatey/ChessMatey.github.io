@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/* `short:` = the side-by-side (md+) layout on a screen too flat for it, above all a phone held
+   sideways (844x390). The md layout is kept there (a full-width phone board would be far taller
+   than the screen) but packed tighter, so the board, the coach and the step buttons all fit. */
+@custom-variant short (@media (width >= 48rem) and (height < 32rem));
+
+@theme {
+  --color-cc-bg: #302e2b;
+  --color-cc-bg-dark: #1e1c1a;
+  --color-cc-panel: #262421;
+  --color-cc-surface: #3d3a37;
+  --color-cc-surface-hover: #4a4744;
+  --color-cc-border: #4a4744;
+  --color-cc-text: #e9e9e8;
+  /* Measured live against chess.com's Game Review sidebar: ordinary running text sits at
+     rgba(255,255,255,0.72), not solid white — full --color-cc-text is reserved for emphasis
+     (names, numbers, headlines). */
+  --color-cc-text-dim: rgba(255, 255, 255, 0.72);
+  --color-cc-text-faint: #86847f;
+  --color-cc-green: #81b64c;
+  --color-cc-green-hover: #6fa63f;
+  --color-cc-green-dark: #4b7a2f;
+  --color-cc-red: #e5533d;
+  --color-cc-red-hover: #cf4834;
+  --color-cc-orange: #e2903f;
+
+  /* chess.com uses the platform's UI font throughout — headings, numbers, and body text alike —
+     leaning on bold weights instead of a second webfont for visual hierarchy. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* The page's own color, not the browser's white. iOS shows it around the app, including behind the
+   status bar of the Home Screen app. */
+html,
+body {
+  background-color: var(--color-cc-bg);
+}
+
+/* chess.com's thin, translucent scrollbars (the sidebar's scroll areas keep almost their full
+   width instead of losing ~15px to a classic scrollbar). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* chess.com's Game Review button skins, measured live (2026-11-02, DevTools computed styles on
+   game 186365372722): a top-to-bottom gradient plus a stack of inset highlights/shadows that
+   give the buttons their slightly embossed look. Shared by Start Review / Next / nav footer. */
+@layer components {
+  .cc-btn-primary {
+    color: #fff;
+    background-image: linear-gradient(#81b64c, #5d9948);
+    box-shadow:
+      inset 0 1px 0 rgba(178, 224, 104, 0.4),
+      inset 0 -1px 0 #45753c,
+      inset 0 2px 4px rgba(178, 224, 104, 0.5),
+      inset 0 -2px 4px rgba(69, 117, 60, 0.5),
+      0 1px 2px rgba(0, 0, 0, 0.14),
+      0 2px 4px rgba(0, 0, 0, 0.1);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  }
+  .cc-btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(#95c95f, #6aa752);
+  }
+  .cc-btn-secondary {
+    color: rgba(255, 255, 255, 0.85);
+    background-image: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+  .cc-btn-secondary:hover:not(:disabled) {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.1));
+    color: #fff;
+  }
+  .cc-btn-ghost {
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .cc-btn-ghost:hover:not(:disabled) {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* Classification badge pop-in (BoardPanel) — a quick scale+fade so a landed badge (best move
+   star, blunder mark, retry correct/incorrect) reads as an event instead of just appearing. */
+@keyframes badge-pop-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.animate-badge-pop-in {
+  animation: badge-pop-in 150ms ease-out;
+}
+
+/* Sidebar chapter switch (setup/summary/review) — a short fade+slide so the view swap reads
+   as a transition rather than an instant content swap. */
+@keyframes chapter-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-chapter-fade-in {
+  animation: chapter-fade-in 150ms ease-out;
+}
+
+/* "Great!" / "Brilliant!" pill over the target square (BoardPanel): pops in, holds, fades. */
+@keyframes label-pop {
+  0%   { opacity: 0; transform: scale(0.6); }
+  12%  { opacity: 1; transform: scale(1); }
+  75%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+.animate-label-pop {
+  animation: label-pop 1600ms ease-out forwards;
+}
+
+/* Phone bottom sheets (settings, board & pieces) slide up from the footer. */
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.animate-sheet-up {
+  animation: sheet-up 180ms ease-out;
+}
+
+/* Accuracy-celebration confetti burst (SummaryView, accuracy >= 90) — small CSS-only piece,
+   no canvas/animation dependency. Each piece's fall distance/rotation/delay is randomized
+   inline per-element; this keyframe just defines the fall+spin+fade arc. */
+@keyframes confetti-fall {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(120px) rotate(540deg); opacity: 0; }
+}
+.animate-confetti-fall {
+  animation: confetti-fall 900ms ease-in forwards;
+}
+
+/* Page-frame sizing (App). Desktop / tablet, measured against chess.com at 1440x900: the
+   sidebar scales from 300px at 1440 wide, and --board is the largest square that fits both the
+   viewport height (minus 16px page padding x2 + two 40px player bars + two 10px gaps = 132px)
+   and the width left beside the sidebar (padding + 30px eval bar + 10px gap + 32px controls
+   column = 104px). */
+.page-frame {
+  --sidebar-w: clamp(300px, 20.8vw, 450px);
+  --board: max(240px, min(calc(100dvh - 132px), calc(100vw - 104px - var(--sidebar-w))));
+}
+/* Phones (below Tailwind's md breakpoint) follow chess.com's mobile page instead (375x812):
+   a scrolling page with the board spanning the full width (sized by its own aspect ratio, so
+   --board is unused there) above a full-width sidebar. */
+@media (max-width: 767.98px) {
+  .page-frame {
+    --sidebar-w: 100%;
+  }
+}
+/* Flat screens (the `short:` variant above): 8px page padding instead of 16, so the height
+   left for the board is 100dvh - 16 - 2x40 player bars - 2x10 gaps = 100dvh - 116px, and the
+   width beside it 16 + 30 + 10 + 32 = 88px plus the sidebar, which gets a bit more of the screen. */
+@media (min-width: 48rem) and (max-height: 31.99rem) {
+  .page-frame {
+    --sidebar-w: clamp(280px, 40vw, 360px);
+    --board: max(200px, min(calc(100dvh - 116px), calc(100vw - 88px - var(--sidebar-w))));
+  }
+}

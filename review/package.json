@@ -1,0 +1,57 @@
+{
+  "name": "chess-game-review",
+  "description": "A web-based chess game analysis tool with real-time Stockfish engine evaluation, move classification, and coaching insights",
+  "version": "1.0.0",
+  "type": "module",
+  "author": "Johan Bruns",
+  "license": "MIT",
+  "homepage": "https://github.com/JohanBruns/chess-game-review",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JohanBruns/chess-game-review.git"
+  },
+  "keywords": [
+    "chess",
+    "analysis",
+    "stockfish",
+    "game-review",
+    "pgn",
+    "chess.com"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "capture:parity": "node scripts/captureParityFixtures.ts"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.1",
+    "@vercel/analytics": "^2.0.1",
+    "chess.js": "^1.4.0",
+    "react": "^19.2.7",
+    "react-chessboard": "^5.10.0",
+    "react-dom": "^19.2.7",
+    "recharts": "^2.15.3",
+    "stockfish": "^18.0.8",
+    "tailwindcss": "^4.3.1",
+    "web-push": "3.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@types/web-push": "^3.6.4",
+    "@vitejs/plugin-react": "^6.0.2",
+    "eslint": "^10.5.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "globals": "^17.6.0",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.61.0",
+    "vite": "^8.1.0",
+    "vitest": "^4.1.9"
+  }
+}

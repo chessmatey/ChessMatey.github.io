@@ -10,6 +10,7 @@ import {
 } from '../lib/chess/engine'
 import { EngineUnavailableError, LEVELS, StockfishClient, type Level } from '../lib/engine/stockfish'
 import { ANALYSIS_KEY } from '../lib/engine/analysis'
+import { openReview } from '../lib/review'
 import { uciToParts } from '../lib/engine/uci'
 import { playSound } from '../lib/sound'
 import { initialClock, type ClockState, type Side } from '../../shared/clock.ts'
@@ -179,15 +180,20 @@ export default function Computer() {
 
   const resign = () => finish({ result: userColor === 'w' ? 'black' : 'white', reason: 'resignation' })
 
-  const analyse = () => {
+  const gamePgn = () => {
     const chess = new Chess(startFen)
     moves.forEach((m) => chess.move(m.san))
     chess.setHeader('Event', 'chessmatey vs computer')
     chess.setHeader('White', userColor === 'w' ? 'You' : `Stockfish (${level.label})`)
     chess.setHeader('Black', userColor === 'b' ? 'You' : `Stockfish (${level.label})`)
-    try { sessionStorage.setItem(ANALYSIS_KEY, chess.pgn()) } catch { /* analysis page will ask for a PGN instead */ }
+    if (outcome) chess.setHeader('Result', outcome.result === 'white' ? '1-0' : outcome.result === 'black' ? '0-1' : '1/2-1/2')
+    return chess.pgn()
+  }
+  const analyse = () => {
+    try { sessionStorage.setItem(ANALYSIS_KEY, gamePgn()) } catch { /* analysis page will ask for a PGN instead */ }
     navigate('/analysis')
   }
+  const fullReview = () => openReview(gamePgn())
 
   const fens = useMemo(() => [startFen, ...moves.map((m) => m.after)], [startFen, moves])
   const live = viewIndex === moves.length
@@ -217,8 +223,9 @@ export default function Computer() {
                 <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">{describeOutcome(outcome).detail}</p>
                 <div className="mt-5 grid gap-2">
                   <button className="btn-primary" onClick={start}>Play again</button>
-                  <button className="btn-secondary" onClick={analyse}>Analyse game</button>
-                  <button className="btn-secondary" onClick={() => setShowResult(false)}>Review game</button>
+                  <button className="btn-secondary" onClick={fullReview}>Full game review</button>
+                  <button className="btn-secondary" onClick={analyse}>Quick analysis</button>
+                  <button className="btn-secondary" onClick={() => setShowResult(false)}>View board</button>
                   <button className="btn-secondary" onClick={() => setPhaseBoth('setup')}>Change settings</button>
                 </div>
               </div>
@@ -289,7 +296,7 @@ export default function Computer() {
               <button className="btn-secondary" onClick={takeback} disabled={phase !== 'playing' || thinking || moves.length === 0}>Take back</button>
               <button className="btn-danger" onClick={resign} disabled={phase !== 'playing'}>Resign</button>
               <button className="btn-secondary" onClick={start} disabled={loadingEngine}>Restart</button>
-              <button className="btn-secondary" onClick={analyse} disabled={moves.length === 0}>Analyse</button>
+              <button className="btn-secondary" onClick={fullReview} disabled={moves.length < 2}>Review</button>
               <button className="btn-secondary col-span-2" onClick={() => { tokenRef.current++; engineRef.current?.stop(); setThinking(false); setPhaseBoth('setup') }}>Change settings</button>
             </div>
           </>

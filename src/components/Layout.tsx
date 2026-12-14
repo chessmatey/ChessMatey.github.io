@@ -6,6 +6,7 @@ import { useSettings } from '../lib/settings'
 import { backendConfigured, supabase } from '../lib/supabase'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
+import { REVIEW_PATH } from '../lib/review'
 
 const NAV: { to: string; key: string; icon: IconName; tint: string }[] = [
   { to: '/online', key: 'nav.play', icon: 'play', tint: 'text-amber-400' },
@@ -17,16 +18,26 @@ const NAV: { to: string; key: string; icon: IconName; tint: string }[] = [
   { to: '/more', key: 'nav.more', icon: 'grid', tint: 'text-ink-300' },
 ]
 
-function ThemeToggle({ className = 'icon-btn' }: { className?: string }) {
+// Icon (and optional label) are centred with flex, so the glyph sits in the middle of the button
+// whatever its size, in the top bar and in the sidebar alike.
+const SIDE_LINK_IDLE =
+  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold transition text-ink-600 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-200 dark:hover:bg-white/5 dark:hover:text-white'
+
+const SIDE_BTN =
+  'flex h-10 items-center justify-center gap-2 rounded-lg px-2 leading-none transition hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white'
+
+function ThemeToggle({ className = 'icon-btn', label = false }: { className?: string; label?: boolean }) {
   const { settings, update, isDark } = useSettings()
   return (
     <button
+      type="button"
       className={className}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       onClick={() => update({ theme: isDark ? 'light' : 'dark' })}
       title={settings.theme === 'system' ? 'Following your system theme until you pick one' : undefined}
     >
-      <Icon name={isDark ? 'sun' : 'moon'} size={18} />
+      <Icon name={isDark ? 'sun' : 'moon'} size={18} className="block shrink-0" />
+      {label && <span>{isDark ? 'Light' : 'Dark'}</span>}
     </button>
   )
 }
@@ -108,6 +119,19 @@ export function Layout() {
     </div>
   )
 
+  const sideLink = (n: (typeof NAV)[number]) => (
+    <NavLink
+      key={n.to}
+      to={n.to}
+      className={({ isActive }) =>
+        isActive ? SIDE_LINK_IDLE.replace(/text-ink-600.*$/, 'bg-ink-100 text-ink-900 dark:bg-white/10 dark:text-white') : SIDE_LINK_IDLE
+      }
+    >
+      <Icon name={n.icon} size={22} className={n.tint} />
+      {t(n.key)}
+    </NavLink>
+  )
+
   return (
     <div className="flex min-h-screen flex-col">
       {/* desktop: chess-lobby style sidebar */}
@@ -116,22 +140,13 @@ export function Layout() {
           <Logo size={34} />
         </Link>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Main">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold transition ${
-                  isActive
-                    ? 'bg-ink-100 text-ink-900 dark:bg-white/10 dark:text-white'
-                    : 'text-ink-600 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-200 dark:hover:bg-white/5 dark:hover:text-white'
-                }`
-              }
-            >
-              <Icon name={n.icon} size={22} className={n.tint} />
-              {t(n.key)}
-            </NavLink>
-          ))}
+          {NAV.slice(0, 4).map(sideLink)}
+          {/* Game Review is its own page (/review/), so this is a normal link, not a router link */}
+          <a href={REVIEW_PATH} className={SIDE_LINK_IDLE}>
+            <Icon name="search" size={22} className="text-violet-400" />
+            Review
+          </a>
+          {NAV.slice(4).map(sideLink)}
         </nav>
         <div className="space-y-2 p-3">
           {loading ? (
@@ -148,11 +163,11 @@ export function Layout() {
               </Link>
             </>
           )}
-          <div className="flex items-center justify-between pt-1 text-sm font-semibold text-ink-500 dark:text-ink-300">
-            <Link to="/settings" className="flex items-center gap-2 rounded-lg px-2 py-2 hover:text-ink-900 dark:hover:text-white">
-              <Icon name="settings" size={18} /> Settings
+          <div className="grid grid-cols-2 gap-1.5 pt-1 text-sm font-semibold text-ink-500 dark:text-ink-300">
+            <Link to="/settings" className={SIDE_BTN}>
+              <Icon name="settings" size={18} className="block shrink-0" /> Settings
             </Link>
-            <ThemeToggle className="grid h-9 w-9 place-items-center rounded-lg hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" />
+            <ThemeToggle label className={SIDE_BTN} />
           </div>
         </div>
       </aside>
