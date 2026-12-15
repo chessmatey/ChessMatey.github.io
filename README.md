@@ -163,3 +163,8 @@ served by the Pages workflow at `/review/`. It runs Stockfish 18 in the browser 
 shows accuracy and an evaluation graph, and turns your mistakes into puzzles. Finished computer, local and online games have a **Full game review** button
 that opens it with the game as a `?pgn=` link. Not carried over from the original: the Vercel serverless functions, push notifications, service worker and analytics.
 CI builds and tests it (`review` job) and the deploy workflow analyses a real game with Stockfish in headless Chromium before publishing (`scripts/smoke-review.mjs`).
+
+
+## Fair play and usernames
+
+How cheating is detected (and what is not), and how usernames are filtered: see [docs/FAIR_PLAY.md](docs/FAIR_PLAY.md).
