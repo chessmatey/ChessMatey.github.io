@@ -143,6 +143,11 @@ export class StockfishClient {
     return { ...res, bestMove: move }
   }
 
+  /** Full-strength evaluation (for analysis and hints). Score is from White's point of view. */
+  analyse(fen: string, depth = 12): Promise<SearchResult> {
+    return this.search(fen, { skill: 20, depth })
+  }
+
   /** The engine's best `count` moves for a position at full strength, best first, centipawns from White's point of view (used by the moderators' fair-play check). */
   async topMoves(fen: string, depth: number, count: number): Promise<{ uci: string; cp: number }[]> {
     const lines = new Map<number, { uci: string; cp: number; depth: number }>()
