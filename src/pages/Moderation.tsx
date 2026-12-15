@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Gate } from '../components/Gate'
 import { friendlyError, rpc } from '../lib/online'
+import { FairPlayPanel } from './FairPlayPanel'
 
 interface Report {
   id: string; reason: string; game_id: string | null; created_at: string; resolved: boolean; resolution: string | null
@@ -11,6 +12,7 @@ interface Action { id: number; action: string; detail: string | null; created_at
 
 function ModerationInner() {
   const [allowed, setAllowed] = useState<boolean | null>(null)
+  const [section, setSection] = useState<'reports' | 'fairplay'>('reports')
   const [tab, setTab] = useState<'open' | 'resolved'>('open')
   const [reports, setReports] = useState<Report[]>([])
   const [actions, setActions] = useState<Action[]>([])
@@ -42,6 +44,12 @@ function ModerationInner() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <h1 className="font-display text-3xl font-bold">Moderation</h1>
+      <div className="flex gap-2" role="tablist" aria-label="Moderation sections">
+        <button role="tab" aria-selected={section === 'reports'} className={section === 'reports' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSection('reports')}>Reports</button>
+        <button role="tab" aria-selected={section === 'fairplay'} className={section === 'fairplay' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSection('fairplay')}>Fair play</button>
+      </div>
+      {section === 'fairplay' && <FairPlayPanel onChanged={() => void load()} />}
+      {section === 'reports' && <>
       <div className="flex gap-2" role="group" aria-label="Report status">
         {(['open', 'resolved'] as const).map((t) => <button key={t} className={`${tab === t ? 'btn-primary' : 'btn-secondary'} capitalize`} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
       </div>
@@ -74,6 +82,7 @@ function ModerationInner() {
           )}
         </div>
       ))}
+      </>}
       <div className="card text-sm">
         <h2 className="mb-2 font-display text-lg font-bold">Recent actions</h2>
         {actions.length === 0 ? <p className="text-ink-400">Nothing yet.</p> : (

@@ -37,6 +37,11 @@ export interface MoveRow {
 }
 
 const MESSAGES: Record<string, string> = {
+  reason_required: 'Write a reason (at least 3 characters) before confirming.',
+  already_decided: 'Another moderator already decided this flag.',
+  cannot_suspend_admin: 'Administrator accounts cannot be suspended here.',
+  flag_not_found: 'That flag no longer exists.',
+  bad_engine_result: 'The engine result was not valid.',
   not_signed_in: 'Please sign in first.',
   game_not_found: 'That game was not found, or it has already started.',
   cannot_join_own_game: "You can't join your own game.",
@@ -127,8 +132,13 @@ export const challengeUser = (opponent: string, base: number, inc: number, rated
 export const serverTime = () => rpc<string>('server_time')
 
 /** Sends a move to the server. Legality is checked server-side; this never decides anything. */
-export async function sendMove(gameId: string, from: string, to: string, promotion: string | undefined, expectedPly: number) {
-  const { data, error } = await client().functions.invoke('make-move', { body: { gameId, from, to, promotion, expectedPly } })
+export async function sendMove(
+  gameId: string, from: string, to: string, promotion: string | undefined, expectedPly: number,
+  focus?: { blur: number; hiddenMs: number },
+) {
+  const { data, error } = await client().functions.invoke('make-move', {
+    body: { gameId, from, to, promotion, expectedPly, blur: focus?.blur, hiddenMs: focus?.hiddenMs },
+  })
   if (error) {
     // supabase-js wraps non-2xx responses; try to read our JSON error code.
     let code: string | undefined

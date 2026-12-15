@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase'
 import { classifyTimeControl, describeTimeControl } from '../../shared/timeControl.ts'
 import { endBadges } from '../lib/chess/badges'
 import { openReview } from '../lib/review'
+import { FocusMeter } from '../lib/focus'
 
 const ABANDON_MS = 60_000
 
@@ -36,6 +37,12 @@ export default function Game() {
   const [showResult, setShowResult] = useState(true)
   const [copied, setCopied] = useState<string | null>(null)
   const claimedRef = useRef(false)
+  const focusRef = useRef(new FocusMeter())
+  useEffect(() => {
+    const meter = focusRef.current
+    meter.start()
+    return () => meter.stop()
+  }, [])
   const [premove, setPremove] = useState<Premove | null>(null)
   const [bookmarked, setBookmarked] = useState(false)
 
@@ -166,7 +173,7 @@ export default function Game() {
     setMoves((prev) => [...prev, { ply: expectedPly + 1, san: mv.san, uci: mv.from + mv.to + (mv.promotion ?? ''), fen_after: local.fen() }])
     playSound(mv.isCapture() ? 'capture' : local.inCheck() ? 'check' : 'move')
     try {
-      await sendMove(id, from, to, promotion, expectedPly)
+      await sendMove(id, from, to, promotion, expectedPly, focusRef.current.take())
     } catch (e) {
       setError(friendlyError((e as Error).message))
     }

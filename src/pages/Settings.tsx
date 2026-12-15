@@ -1,3 +1,4 @@
+import { profileErrorMessage } from '../lib/username'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
@@ -56,7 +57,7 @@ function ProfileCard() {
     const { error } = await supabase.from('profiles').update({ username, bio: bio.slice(0, 300) }).eq('id', user.id)
     setSaving(false)
     if (error) {
-      setStatus({ kind: 'err', text: error.code === '23505' ? 'That username is taken.' : error.message })
+      setStatus({ kind: 'err', text: profileErrorMessage(error) })
     } else {
       setStatus({ kind: 'ok', text: 'Profile saved.' })
     }

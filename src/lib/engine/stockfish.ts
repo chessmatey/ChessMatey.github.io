@@ -143,6 +143,19 @@ export class StockfishClient {
     return { ...res, bestMove: move }
   }
 
+  /** The engine's best `count` moves for a position at full strength, best first, centipawns from White's point of view (used by the moderators' fair-play check). */
+  async topMoves(fen: string, depth: number, count: number): Promise<{ uci: string; cp: number }[]> {
+    const lines = new Map<number, { uci: string; cp: number; depth: number }>()
+    await this.search(fen, { depth, multipv: count }, (info) => {
+      const first = info.pv?.[0]
+      if (!info.score || !first) return
+      const rank = info.multipv ?? 1
+      const prev = lines.get(rank)
+      if (!prev || (info.depth ?? 0) >= prev.depth) lines.set(rank, { uci: first, cp: scoreToCp(info.score), depth: info.depth ?? 0 })
+    })
+    return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ uci: v.uci, cp: v.cp }))
+  }
+
   /** Ask a running search to finish early. Its result is still delivered to the waiting caller. */
   stop() {
     this.send('stop')

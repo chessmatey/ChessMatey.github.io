@@ -58,8 +58,10 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'bad_json' }, 400)
   }
-  const { gameId, from, to, promotion, expectedPly } = body as {
+  const { gameId, from, to, promotion, expectedPly, blur, hiddenMs } = body as {
     gameId?: string; from?: string; to?: string; promotion?: string; expectedPly?: number
+    // advisory fair-play telemetry from the browser: how often the window lost focus during this move, and for how long
+    blur?: number; hiddenMs?: number
   }
   if (
     typeof gameId !== 'string' || !UUID.test(gameId) ||
@@ -122,6 +124,14 @@ Deno.serve(async (req) => {
     const known = ['stale_ply', 'not_your_turn', 'game_not_active']
     const code = known.find((k) => error.message.includes(k))
     return json({ error: code ?? 'db_error' }, code ? 409 : 500)
+  }
+  // Advisory telemetry for the fair-play review (never affects the move). Values are clamped by the database.
+  if (data?.ok) {
+    const b = Number.isFinite(blur) ? Math.trunc(blur as number) : 0
+    const h = Number.isFinite(hiddenMs) ? Math.trunc(hiddenMs as number) : 0
+    if (b > 0 || h > 0) {
+      await admin.rpc('record_move_telemetry', { p_game: gameId, p_ply: expectedPly + 1, p_user: user.id, p_blur: b, p_hidden_ms: h })
+    }
   }
   return json({ ...data, san: move.san })
 })

@@ -1,3 +1,4 @@
+import { checkUsername, usernameMessage } from './username'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
@@ -52,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!supabase) return NOT_CONFIGURED
         if (!USERNAME_RE.test(username)) return 'Username must be 3-20 letters, numbers or underscores.'
         if (password.length < 8) return 'Password must be at least 8 characters.'
+        const nameCheck = await checkUsername(username)
+        if (nameCheck && nameCheck !== 'ok') return usernameMessage(nameCheck)
         const { error } = await supabase.auth.signUp({
           email,
           password,

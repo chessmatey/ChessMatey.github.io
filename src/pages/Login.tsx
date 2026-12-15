@@ -6,6 +6,7 @@ import { LogoMark } from '../components/Logo'
 import { USERNAME_RE, useAuth } from '../lib/auth'
 import { DEFAULT_SKILL, SKILL_OPTIONS, type SkillLevel } from '../lib/skill'
 import { backendConfigured, fetchAuthProviders, type AuthProviders } from '../lib/supabase'
+import { checkUsername, usernameMessage, type UsernameStatus } from '../lib/username'
 
 export default function Login() {
   const { user, signIn, signUp, signInWithProvider } = useAuth()
@@ -14,6 +15,15 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
+  const [nameStatus, setNameStatus] = useState<UsernameStatus | null>(null)
+  // Ask the server (the same rules that apply at sign-up) once the person stops typing.
+  useEffect(() => {
+    setNameStatus(null)
+    if (!USERNAME_RE.test(username)) return
+    let stale = false
+    const t = window.setTimeout(() => { void checkUsername(username).then((s) => { if (!stale) setNameStatus(s) }) }, 350)
+    return () => { stale = true; window.clearTimeout(t) }
+  }, [username])
   const [skill, setSkill] = useState<SkillLevel>(DEFAULT_SKILL)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -119,9 +129,19 @@ export default function Login() {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                aria-invalid={username !== '' && !USERNAME_RE.test(username)}
+                aria-invalid={username !== '' && (!USERNAME_RE.test(username) || (nameStatus !== null && nameStatus !== 'ok'))}
+                aria-describedby="cm-username-msg"
                 placeholder="3-20 letters, numbers, _"
               />
+              <p id="cm-username-msg" className="mt-1 min-h-4 text-xs" aria-live="polite">
+                {username !== '' && !USERNAME_RE.test(username)
+                  ? <span className="text-red-500">{usernameMessage('invalid')}</span>
+                  : nameStatus === 'ok'
+                    ? <span className="text-grass-600 dark:text-grass-400">Username is available.</span>
+                    : nameStatus
+                      ? <span className="text-red-500">{usernameMessage(nameStatus)}</span>
+                      : null}
+              </p>
             </div>
           )}
           <div>
