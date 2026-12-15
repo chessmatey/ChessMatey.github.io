@@ -11,6 +11,8 @@ export interface Score {
 
 export interface InfoLine {
   depth?: number
+  /** 1-based rank of this line when the engine is asked for several (MultiPV) */
+  multipv?: number
   score?: Score
   pv?: string[]
 }
@@ -27,6 +29,7 @@ export function parseInfo(line: string, fen: string): InfoLine | null {
   const flip = sideToMove(fen) === 'b' ? -1 : 1
   for (let i = 1; i < t.length; i++) {
     if (t[i] === 'depth') out.depth = Number(t[i + 1])
+    else if (t[i] === 'multipv') out.multipv = Number(t[i + 1])
     else if (t[i] === 'score') {
       const kind = t[i + 1]
       const value = Number(t[i + 2])

@@ -106,7 +106,7 @@ function Empty({ title, children }: { title: string; children?: ReactNode }) {
 
 const FEATURES: { to: string; icon: IconName; title: string; text: string }[] = [
   { to: '/online', icon: 'play', title: 'Play online', text: 'Bullet to classical with a real clock. Results and Elo changes are decided by the server, never your browser.' },
-  { to: '/computer', icon: 'cpu', title: 'Play the computer', text: 'Six levels of the real Stockfish engine, running privately in your browser. From gentle to maximum strength.' },
+  { to: '/computer', icon: 'cpu', title: 'Play the computer', text: '39 bots with names, personalities and Elo from 250 to 2450, plus Stockfish at any strength up to full. Runs privately in your browser.' },
   { to: '/puzzles', icon: 'bulb', title: 'Train with puzzles', text: 'Thousands of verified puzzles with their own Elo, themes, hints and a new daily challenge.' },
   { to: '/learn', icon: 'book', title: 'Learn the game', text: 'Step-by-step lessons from how the pieces move to checkmate patterns and endgames.' },
   { to: '/analysis', icon: 'search', title: 'Analyse your games', text: 'Review any game with the engine: best moves and evaluations straight from Stockfish, nothing invented.' },
@@ -133,7 +133,7 @@ function Guest() {
             Get better.
           </h1>
           <p className="mx-auto max-w-md text-lg leading-relaxed text-ink-500 dark:text-ink-200 md:mx-0">
-            Online games with fair Elo, six levels of Stockfish, puzzles, lessons and analysis. Free, with nothing to install.
+            Online games with fair Elo, 39 Elo-rated bots, puzzles, lessons and analysis. Free, with nothing to install.
           </p>
           <div className="mx-auto grid max-w-md gap-3 md:mx-0">
             <Link to="/online" className="btn-primary !rounded-2xl !py-4 text-xl">

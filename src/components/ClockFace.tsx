@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { formatClock } from '../../shared/timeControl.ts'
 
 interface Props {
@@ -6,10 +7,12 @@ interface Props {
   active: boolean
   low?: boolean
   sub?: string
+  /** replaces the initial-letter tile (e.g. a bot's picture) */
+  avatar?: ReactNode
 }
 
 /** A player bar: avatar, name, optional Elo, and the clock. The player on move is highlighted. */
-export function ClockFace({ label, ms, active, low = false, sub }: Props) {
+export function ClockFace({ label, ms, active, low = false, sub, avatar }: Props) {
   const urgent = low && active
   return (
     <div
@@ -20,14 +23,16 @@ export function ClockFace({ label, ms, active, low = false, sub }: Props) {
       }`}
     >
       <span className="flex min-w-0 items-center gap-2.5">
+        {avatar ?? (
         <span
-          aria-hidden
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold uppercase ${
-            active ? 'bg-gradient-to-br from-gold-300 to-gold-500 text-ink-950' : 'bg-ink-200 text-ink-600 dark:bg-ink-800 dark:text-ink-200'
-          }`}
-        >
-          {label.slice(0, 1)}
-        </span>
+            aria-hidden
+            className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold uppercase ${
+              active ? 'bg-gradient-to-br from-gold-300 to-gold-500 text-ink-950' : 'bg-ink-200 text-ink-600 dark:bg-ink-800 dark:text-ink-200'
+            }`}
+          >
+            {label.slice(0, 1)}
+          </span>
+        )}
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold">{label}</span>
           {sub && <span className="block text-xs text-ink-400">{sub}</span>}

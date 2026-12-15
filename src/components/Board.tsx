@@ -18,6 +18,8 @@ export interface BoardProps {
   movableColor: Color | 'both' | null
   lastMove?: { from: Square; to: Square } | null
   checkSquare?: Square | null
+  /** A suggested move (hint): both squares are tinted green. */
+  hint?: { from: Square; to: Square } | null
   /** Badges drawn on the corner of a square (checkmate, winner, brilliant move, ...). */
   badges?: BoardBadge[]
   onMove: (from: Square, to: Square, promotion?: PromotionPiece) => void
@@ -55,7 +57,7 @@ function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; s
   )
 }
 
-export function Board({ fen, orientation, movableColor, lastMove, checkSquare, badges, onMove, premoveColor, premove, onPremove, onClearPremove }: BoardProps) {
+export function Board({ fen, orientation, movableColor, lastMove, checkSquare, hint, badges, onMove, premoveColor, premove, onPremove, onClearPremove }: BoardProps) {
   const { settings } = useSettings()
   const theme = BOARD_THEMES[settings.boardTheme]
   const boardRef = useRef<HTMLDivElement>(null)
@@ -239,6 +241,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, b
               >
                 {isLast && <div className="absolute inset-0 bg-yellow-300/45" />}
                 {selected === sq && <div className="absolute inset-0 bg-sky-400/45" />}
+                {hint && (hint.from === sq || hint.to === sq) && <div className="absolute inset-0 bg-grass-400/60 ring-2 ring-inset ring-grass-300" data-hint />}
                 {premove && (premove.from === sq || premove.to === sq) && <div className="absolute inset-0 bg-rose-500/45" data-premove />}
                 {isCheck && (
                   <div className="cm-check absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(239,68,68,.95) 0%, rgba(239,68,68,.55) 45%, transparent 72%)' }} />

@@ -81,3 +81,12 @@ describe('move judgement', () => {
     expect(judgeMove({ cp: 400 }, { cp: 350 }, 'w').missedWin).toBe(false)
   })
 })
+
+describe('parseInfo multipv', () => {
+  it('reads the line rank', () => {
+    const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const r = parseInfo('info depth 8 seldepth 10 multipv 3 score cp 21 nodes 5 pv d2d4 d7d5', fen)
+    expect(r?.multipv).toBe(3)
+    expect(r?.score).toEqual({ cp: 21 })
+  })
+})

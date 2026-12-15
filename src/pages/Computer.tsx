@@ -8,7 +8,12 @@ import { useGameClock } from '../hooks/useGameClock'
 import {
   START_FEN, checkedKingSquare, describeOutcome, getOutcome, timeoutOutcome, tryMove, type Outcome, type PromotionPiece,
 } from '../lib/chess/engine'
-import { EngineUnavailableError, LEVELS, StockfishClient, type Level } from '../lib/engine/stockfish'
+import { EngineUnavailableError, StockfishClient } from '../lib/engine/stockfish'
+import { BotAvatar } from '../components/BotAvatar'
+import { BOTS, CATEGORY_INFO, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
+import { humanDelayMs, MAX_BOT_ELO, MIN_BOT_ELO } from '../lib/bots/strength'
+import { reactionFor } from '../lib/bots/chat'
+import { crownsForAssists, readCrowns, recordWin } from '../lib/bots/crowns'
 import { ANALYSIS_KEY } from '../lib/engine/analysis'
 import { openReview } from '../lib/review'
 import { uciToParts } from '../lib/engine/uci'
@@ -18,6 +23,16 @@ import { PRESETS, describeTimeControl, type TimeControl } from '../../shared/tim
 import { endBadges } from '../lib/chess/badges'
 
 type Phase = 'setup' | 'playing' | 'over'
+type Tab = BotCategory | 'engine'
+const TABS: { id: Tab; label: string }[] = [
+  ...(Object.keys(CATEGORY_INFO) as BotCategory[]).map((id) => ({ id, label: CATEGORY_INFO[id].label })),
+  { id: 'engine', label: 'Engine' },
+]
+
+function Crowns({ n, className = '' }: { n: number; className?: string }) {
+  if (n <= 0) return null
+  return <span className={`text-gold-400 ${className}`} aria-label={`${n} crown${n === 1 ? '' : 's'}`}>{'♛'.repeat(n)}</span>
+}
 
 export default function Computer() {
   const navigate = useNavigate()
@@ -37,10 +52,28 @@ export default function Computer() {
   const engineRef = useRef<StockfishClient | null>(null)
   const tokenRef = useRef(0)
   const phaseRef = useRef<Phase>('setup')
+  const userColorRef = useRef<Color>('w')
   const snapshots = useRef<ClockState[]>([])
 
   const [phase, setPhase] = useState<Phase>('setup')
-  const [level, setLevel] = useState<Level>(LEVELS[2])
+  const [botId, setBotId] = useState<string>('idris')
+  const [tab, setTab] = useState<Tab>('intermediate')
+  const [engineElo, setEngineElo] = useState(1500)
+  const [hintsOn, setHintsOn] = useState(true)
+  const [takebacksOn, setTakebacksOn] = useState(true)
+  const [chatOn, setChatOn] = useState(true)
+  const [assists, setAssists] = useState(0)
+  const [hint, setHint] = useState<{ from: Square; to: Square } | null>(null)
+  const [hinting, setHinting] = useState(false)
+  const [botSay, setBotSay] = useState<string | null>(null)
+  const [earned, setEarned] = useState(0)
+  const [crowns, setCrowns] = useState<Record<string, number>>(() => readCrowns())
+  const assistsRef = useRef(0)
+  const lastSayPly = useRef(-10)
+  // The opponent: a named bot, or the plain engine at a chosen Elo. Frozen at game start so settings cannot change mid-game.
+  const chosen: Bot = useMemo(() => (tab === 'engine' ? engineBot(engineElo) : botById(botId) ?? BOTS[0]), [tab, engineElo, botId])
+  const [bot, setBot] = useState<Bot>(chosen)
+  const botRef = useRef<Bot>(chosen)
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w')
   const [timed, setTimed] = useState(false)
   const [tc, setTc] = useState<TimeControl>({ baseSeconds: 600, incrementSeconds: 0 })
@@ -66,6 +99,14 @@ export default function Computer() {
     tokenRef.current++ // ignore any engine reply still in flight
     engineRef.current?.stop()
     setThinking(false)
+    setHint(null)
+    const b = botRef.current
+    const userWon = o.result !== 'draw' && (o.result === 'white') === (userColorRef.current === 'w')
+    setBotSay(o.result === 'draw' ? b.draws : userWon ? b.loses : b.wins)
+    if (userWon) {
+      setEarned(recordWin(b.id, assistsRef.current))
+      setCrowns(readCrowns())
+    } else setEarned(0)
     setOutcome(o)
     setPhaseBoth('over')
     setShowResult(true)
@@ -91,7 +132,17 @@ export default function Computer() {
     sync()
     const end = getOutcome(chess)
     if (end) finish(end)
-    else playSound(chess.inCheck() ? 'check' : m.isCapture() || m.isEnPassant() ? 'capture' : 'move')
+    else {
+      playSound(chess.inCheck() ? 'check' : m.isCapture() || m.isEnPassant() ? 'capture' : 'move')
+      // the bot comments now and then (not every move, never twice in a row)
+      const ply = chess.history().length
+      const botMoved = mover !== userColorRef.current
+      const event = botMoved ? (chess.inCheck() ? 'check' : m.isCapture() ? 'capture' : null) : (m.isCapture() ? 'lost-piece' : null)
+      if (event && ply - lastSayPly.current >= 4 && Math.random() < 0.6) {
+        lastSayPly.current = ply
+        setBotSay(reactionFor(botRef.current, event))
+      }
+    }
     return end
   }, [moveMade, clockRef, finish])
 
@@ -102,7 +153,13 @@ export default function Computer() {
     const token = ++tokenRef.current
     setThinking(true)
     try {
-      const res = await engine.bestMove(chess.fen(), level)
+      const startedAt = Date.now()
+      const legal = chess.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
+      const elo = botRef.current.elo
+      const res = await engine.botMove(chess.fen(), elo, legal)
+      // answer no faster than a person would (stronger bots are quicker); the wait is part of the bot's thinking time
+      const wait = humanDelayMs(elo, Math.random) - (Date.now() - startedAt)
+      if (wait > 0) await new Promise((r) => window.setTimeout(r, wait))
       if (token !== tokenRef.current || phaseRef.current !== 'playing') return
       setThinking(false)
       if (!res.bestMove) return
@@ -114,7 +171,7 @@ export default function Computer() {
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
     }
-  }, [level, afterMove])
+  }, [afterMove])
 
   // After a game starts (and the clock is reset), let the engine open if the player is Black.
   useEffect(() => {
@@ -141,6 +198,12 @@ export default function Computer() {
     setLoadingEngine(false)
     tokenRef.current++
     const color: Color = colorChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : colorChoice
+    userColorRef.current = color
+    botRef.current = chosen
+    setBot(chosen)
+    assistsRef.current = 0
+    setAssists(0); setHint(null); setEarned(0); lastSayPly.current = -10
+    setBotSay(chosen.hello)
     chessRef.current = new Chess(startFen)
     snapshots.current = [initialClock(activeTc?.baseSeconds ?? 0)]
     setUserColor(color)
@@ -160,6 +223,7 @@ export default function Computer() {
     const mover = chess.turn()
     const m = tryMove(chess, from, to, promotion)
     if (!m) return
+    setHint(null)
     if (!afterMove(m, mover) && phaseRef.current === 'playing') void requestEngineMove()
   }
 
@@ -167,7 +231,10 @@ export default function Computer() {
 
   const takeback = () => {
     const chess = chessRef.current
-    if (phaseRef.current !== 'playing' || thinking || chess.history().length === 0) return
+    if (!takebacksOn || phaseRef.current !== 'playing' || thinking || chess.history().length === 0) return
+    assistsRef.current++
+    setAssists(assistsRef.current)
+    setHint(null)
     do {
       chess.undo()
       snapshots.current.pop()
@@ -178,14 +245,35 @@ export default function Computer() {
     if (chess.turn() !== userColor) void requestEngineMove()
   }
 
+  const askHint = async () => {
+    const engine = engineRef.current
+    const chess = chessRef.current
+    if (!engine || !hintsOn || phaseRef.current !== 'playing' || thinking || hinting || chess.turn() !== userColor) return
+    setHinting(true)
+    try {
+      const r = await engine.analyse(chess.fen(), 12) // full strength: a hint is the real best move
+      if (r.bestMove && phaseRef.current === 'playing' && chess.turn() === userColor) {
+        assistsRef.current++
+        setAssists(assistsRef.current)
+        const p = uciToParts(r.bestMove)
+        setHint({ from: p.from as Square, to: p.to as Square })
+      }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setHinting(false)
+    }
+  }
+
   const resign = () => finish({ result: userColor === 'w' ? 'black' : 'white', reason: 'resignation' })
 
   const gamePgn = () => {
     const chess = new Chess(startFen)
     moves.forEach((m) => chess.move(m.san))
     chess.setHeader('Event', 'chessmatey vs computer')
-    chess.setHeader('White', userColor === 'w' ? 'You' : `Stockfish (${level.label})`)
-    chess.setHeader('Black', userColor === 'b' ? 'You' : `Stockfish (${level.label})`)
+    chess.setHeader('White', userColor === 'w' ? 'You' : `${bot.name} (bot)`)
+    chess.setHeader('Black', userColor === 'b' ? 'You' : `${bot.name} (bot)`)
+    chess.setHeader(userColor === 'w' ? 'BlackElo' : 'WhiteElo', String(bot.elo))
     if (outcome) chess.setHeader('Result', outcome.result === 'white' ? '1-0' : outcome.result === 'black' ? '0-1' : '1/2-1/2')
     return chess.pgn()
   }
@@ -203,7 +291,6 @@ export default function Computer() {
   const badges = useMemo(() => endBadges(shownFen), [shownFen])
   const turn = chessRef.current.turn()
   const top: Color = userColor === 'w' ? 'b' : 'w'
-  const engineName = `Stockfish · ${level.label}`
   const canPlay = phase === 'playing' && live && !thinking && turn === userColor
   // Before the game starts the board is already playable (as White) so that a first move just starts it.
   const setupCanMove = phase === 'setup' && colorChoice === 'w' && !loadingEngine && new Chess(startFen).turn() === 'w'
@@ -211,16 +298,23 @@ export default function Computer() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-8.5rem))))_minmax(0,22rem)] lg:justify-center">
       <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-8.5rem)))] space-y-2" aria-label="Game board">
-        <ClockFace label={engineName} sub={thinking ? 'thinking…' : undefined} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
+        <ClockFace label={bot.name} avatar={<BotAvatar spec={bot.avatar} size={32} className="!rounded-lg" />} sub={`${bot.elo}${thinking ? ' · thinking…' : ''}`} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
         <div className="relative">
           <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : setupCanMove ? 'w' : null}
-            lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null} checkSquare={checkSquare} badges={badges} onMove={onMove} />
+            lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null} checkSquare={checkSquare} hint={live ? hint : null} badges={badges} onMove={onMove} />
           {phase === 'over' && outcome && showResult && (
             <div className="absolute inset-0 z-50 flex items-center justify-center rounded-xl bg-ink-950/70 p-4 backdrop-blur-sm" role="dialog" aria-label="Game result">
               <div className="fade-up card w-full max-w-xs text-center">
-                <p className="text-xs font-semibold uppercase tracking-widest text-ink-400">Game over</p>
+                <BotAvatar spec={bot.avatar} size={64} className="mx-auto" title={bot.name} />
+                <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-ink-400">Game over · {bot.name} ({bot.elo})</p>
                 <h2 className="mt-1 font-display text-3xl font-bold">{outcome.result === 'draw' ? 'Draw' : (outcome.result === 'white') === (userColor === 'w') ? 'You win' : 'You lose'}</h2>
                 <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">{describeOutcome(outcome).detail}</p>
+                {chatOn && botSay && <p className="mt-3 rounded-xl bg-ink-100 px-3 py-2 text-sm italic dark:bg-white/5">“{botSay}”</p>}
+                {earned > 0 && (
+                  <p className="mt-3 text-sm font-semibold">
+                    <Crowns n={earned} className="mr-1 text-xl" /> {earned === 3 ? 'No help used: 3 crowns' : `${earned} crown${earned === 1 ? '' : 's'} (help used: ${assists})`}
+                  </p>
+                )}
                 <div className="mt-5 grid gap-2">
                   <button className="btn-primary" onClick={start}>Play again</button>
                   <button className="btn-secondary" onClick={fullReview}>Full game review</button>
@@ -243,14 +337,49 @@ export default function Computer() {
               <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">Powered by the real Stockfish engine, running in your browser. Nothing is sent to a server.</p>
               {startFen !== START_FEN && <p className="mt-2 rounded-lg bg-gold-300/25 px-3 py-2 text-xs font-medium">Custom position from the board editor. <button className="underline" onClick={() => navigate('/computer')}>Use the normal start instead</button></p>}
             </div>
+            <div className="flex items-center gap-3 rounded-xl bg-ink-100 p-3 dark:bg-white/5" aria-live="polite">
+              <BotAvatar spec={chosen.avatar} size={72} title={chosen.name} />
+              <div className="min-w-0">
+                <p className="truncate font-display text-xl font-bold leading-tight">{chosen.name} <span className="font-sans text-base font-semibold text-ink-500 dark:text-ink-300">· {chosen.elo}</span></p>
+                <p className="text-xs font-semibold text-grass-600 dark:text-grass-400">{chosen.title}</p>
+                <p className="mt-1 text-xs text-ink-500 dark:text-ink-300">{chosen.bio}</p>
+              </div>
+            </div>
+            {chatOn && <p className="-mt-3 rounded-xl border border-ink-200/70 px-3 py-2 text-sm italic dark:border-white/10">“{chosen.hello}”</p>}
             <div>
-              <span className="label">Difficulty</span>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Difficulty">
-                {LEVELS.map((l) => (
-                  <button key={l.id} className={level.id === l.id ? 'btn-primary' : 'btn-secondary'} aria-pressed={level.id === l.id} onClick={() => setLevel(l)}>{l.label}</button>
+              <div className="mb-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Opponents">
+                {TABS.map((t) => (
+                  <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${tab === t.id ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => { setTab(t.id); if (t.id !== 'engine' && botById(botId)?.category !== t.id) { const list = botsIn(t.id); setBotId(list[Math.floor(list.length / 2)].id) } }}>{t.label}</button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-ink-400">{level.blurb}</p>
+              {tab === 'engine' ? (
+                <div className="space-y-2">
+                  <label className="label" htmlFor="engine-elo">Stockfish strength: <strong>{engineElo >= MAX_BOT_ELO ? 'Maximum' : engineElo}</strong></label>
+                  <input id="engine-elo" type="range" className="w-full accent-grass-500" min={MIN_BOT_ELO} max={MAX_BOT_ELO} step={50} value={engineElo} onChange={(e) => setEngineElo(Number(e.target.value))} />
+                  <div className="flex justify-between text-xs text-ink-400"><span>{MIN_BOT_ELO}</span><span>{MAX_BOT_ELO} (full strength)</span></div>
+                </div>
+              ) : (
+                <>
+                  <p className="mb-2 text-xs text-ink-400">{CATEGORY_INFO[tab].blurb}</p>
+                  <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto pr-1" role="listbox" aria-label={`${CATEGORY_INFO[tab].label} bots`}>
+                    {botsIn(tab).map((b) => (
+                      <button
+                        key={b.id}
+                        role="option"
+                        aria-selected={botId === b.id}
+                        onClick={() => setBotId(b.id)}
+                        className={`relative flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition ${botId === b.id ? 'border-grass-500 bg-grass-500/10 ring-1 ring-grass-500' : 'border-ink-200/70 hover:border-ink-300 dark:border-white/10 dark:hover:border-white/25'}`}
+                      >
+                        <BotAvatar spec={b.avatar} size={52} />
+                        <span className="w-full truncate text-xs font-bold">{b.name}</span>
+                        <span className="text-[11px] font-semibold text-ink-500 dark:text-ink-300">{b.elo}</span>
+                        <Crowns n={crowns[b.id] ?? 0} className="absolute right-1 top-1 text-[11px] leading-none" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <p className="mt-2 text-xs text-ink-400">Bot Elo is a target on this site's own scale, not an official rating. Games against bots are never rated.</p>
             </div>
             <div>
               <span className="label">Play as</span>
@@ -271,6 +400,18 @@ export default function Computer() {
               </div>
               {timed && <p className="mt-2 text-xs text-ink-400">{describeTimeControl(tc)}. The engine's thinking time comes off its clock.</p>}
             </div>
+            <fieldset>
+              <legend className="label">Options</legend>
+              <div className="space-y-1.5 text-sm">
+                {([['Hints', hintsOn, setHintsOn], ['Take backs', takebacksOn, setTakebacksOn], ['Bot chat', chatOn, setChatOn]] as const).map(([label, on, set]) => (
+                  <label key={label} className="flex cursor-pointer items-center justify-between rounded-lg px-1 py-1">
+                    <span>{label}</span>
+                    <input type="checkbox" className="h-4 w-4 accent-grass-500" checked={on} onChange={(e) => set(e.target.checked)} />
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-ink-400">Win without help for 3 crowns ♛♛♛. Each hint or take back counts: 1–3 uses earns 2 crowns, 4 or more earns 1.</p>
+            </fieldset>
             {error && <p role="alert" className="text-sm font-medium text-red-500">{error}</p>}
             <p className="rounded-lg bg-gold-300/25 px-3 py-2 text-sm font-medium text-ink-800 dark:bg-gold-500/10 dark:text-gold-300">
               {colorChoice === 'w' ? 'Just move a piece on the board to start, or press Start game.' : 'Press Start game to begin.'}
@@ -279,6 +420,20 @@ export default function Computer() {
           </div>
         ) : (
           <>
+            <div className="card !p-3">
+              <div className="flex items-center gap-3">
+                <BotAvatar spec={bot.avatar} size={48} title={bot.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{bot.name} <span className="font-semibold text-ink-500 dark:text-ink-300">· {bot.elo}</span></p>
+                  {chatOn && botSay
+                    ? <p className="mt-0.5 rounded-lg bg-ink-100 px-2 py-1 text-xs italic dark:bg-white/5" aria-live="polite">“{botSay}”</p>
+                    : <p className="text-xs text-ink-400">{bot.title}</p>}
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-ink-400">
+                Crowns if you win now: <Crowns n={crownsForAssists(assists)} /> {assists > 0 && `(help used: ${assists})`}
+              </p>
+            </div>
             <div className="card !p-3">
               <div className="mb-1.5 flex items-center justify-between">
                 <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500 dark:text-ink-300">Moves</h2>
@@ -293,11 +448,12 @@ export default function Computer() {
             </div>
             {error && <p role="alert" className="card !border-red-500/40 text-sm font-medium text-red-500">{error}</p>}
             <div className="card compact-actions grid grid-cols-2 gap-1.5 !p-3">
-              <button className="btn-secondary" onClick={takeback} disabled={phase !== 'playing' || thinking || moves.length === 0}>Take back</button>
+              <button className="btn-secondary" onClick={takeback} disabled={!takebacksOn || phase !== 'playing' || thinking || moves.length === 0}>Take back</button>
+              <button className="btn-secondary" onClick={askHint} disabled={!hintsOn || phase !== 'playing' || thinking || hinting || turn !== userColor}>{hinting ? 'Thinking…' : 'Hint'}</button>
               <button className="btn-danger" onClick={resign} disabled={phase !== 'playing'}>Resign</button>
               <button className="btn-secondary" onClick={start} disabled={loadingEngine}>Restart</button>
               <button className="btn-secondary" onClick={fullReview} disabled={moves.length < 2}>Review</button>
-              <button className="btn-secondary col-span-2" onClick={() => { tokenRef.current++; engineRef.current?.stop(); setThinking(false); setPhaseBoth('setup') }}>Change settings</button>
+              <button className="btn-secondary" onClick={() => { tokenRef.current++; engineRef.current?.stop(); setThinking(false); setPhaseBoth('setup') }}>Change settings</button>
             </div>
           </>
         )}

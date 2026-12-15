@@ -5,30 +5,8 @@
  * The engine files are copied from the `stockfish` npm package into public/stockfish/ by
  * scripts/copy-stockfish.mjs (runs on `npm install`). If they are missing, create() rejects with a clear error.
  */
-import { parseBestMove, parseInfo, type InfoLine, type Score } from './uci'
-
-export interface Level {
-  id: 'beginner' | 'easy' | 'intermediate' | 'advanced' | 'expert' | 'maximum'
-  label: string
-  /** Stockfish "Skill Level" option, 0-20 */
-  skill: number
-  /** thinking time per move */
-  movetime: number
-  /** search depth cap (optional) */
-  depth?: number
-  blurb: string
-}
-
-// Strength is set with Stockfish's own Skill Level option plus a time/depth cap.
-// These levels are NOT calibrated to Elo ratings.
-export const LEVELS: Level[] = [
-  { id: 'beginner', label: 'Beginner', skill: 0, movetime: 50, depth: 1, blurb: 'Plays quickly and makes frequent mistakes.' },
-  { id: 'easy', label: 'Easy', skill: 4, movetime: 150, depth: 4, blurb: 'Sees a few moves ahead; misses most tactics.' },
-  { id: 'intermediate', label: 'Intermediate', skill: 9, movetime: 400, depth: 8, blurb: 'Solid, but beatable with a plan.' },
-  { id: 'advanced', label: 'Advanced', skill: 14, movetime: 800, depth: 12, blurb: 'Rarely drops material.' },
-  { id: 'expert', label: 'Expert', skill: 19, movetime: 1500, blurb: 'Very strong. Punishes every error.' },
-  { id: 'maximum', label: 'Maximum', skill: 20, movetime: 3000, blurb: 'Full strength Stockfish.' },
-]
+import { parseBestMove, parseInfo, scoreToCp, type InfoLine, type Score } from './uci'
+import { pickWeakMove, strengthFor, type Candidate } from '../bots/strength'
 
 export interface SearchResult {
   bestMove: string | null
@@ -96,19 +74,32 @@ export class StockfishClient {
     })
   }
 
-  /** Runs one search at a time; later calls wait for earlier ones. */
-  private search(fen: string, options: { skill?: number; movetime?: number; depth?: number }): Promise<SearchResult> {
+  /** Runs one search at a time; later calls wait for earlier ones. Every call sets every option, so settings never leak between uses. */
+  private search(
+    fen: string,
+    options: { skill?: number; movetime?: number; depth?: number; limitElo?: number; multipv?: number },
+    onLine?: (info: InfoLine) => void,
+  ): Promise<SearchResult> {
     const run = async (): Promise<SearchResult> => {
       if (this.terminated) throw new EngineUnavailableError('Engine stopped.')
-      const skill = options.skill ?? 20
-      this.send(`setoption name Skill Level value ${skill}`)
+      this.send(`setoption name Skill Level value ${options.skill ?? 20}`)
+      if (options.limitElo) {
+        this.send('setoption name UCI_LimitStrength value true')
+        this.send(`setoption name UCI_Elo value ${options.limitElo}`)
+      } else {
+        this.send('setoption name UCI_LimitStrength value false')
+      }
+      this.send(`setoption name MultiPV value ${options.multipv ?? 1}`)
       this.send('ucinewgame')
       await this.waitFor('isready', 'readyok', 15000)
       return new Promise<SearchResult>((resolve) => {
         let last: InfoLine = {}
         this.listener = (line) => {
           const info = parseInfo(line, fen)
-          if (info) last = { ...last, ...info }
+          if (info) {
+            onLine?.(info)
+            if (!info.multipv || info.multipv === 1) last = { ...last, ...info }
+          }
           const best = parseBestMove(line)
           if (best !== undefined) {
             this.listener = null
@@ -128,14 +119,28 @@ export class StockfishClient {
     return next
   }
 
-  /** The engine's move for a position, at the strength of `level`. */
-  bestMove(fen: string, level: Level): Promise<SearchResult> {
-    return this.search(fen, { skill: level.skill, movetime: level.movetime, depth: level.depth })
-  }
-
-  /** Full-strength evaluation (for analysis). Score is from White's point of view. */
-  analyse(fen: string, depth = 12): Promise<SearchResult> {
-    return this.search(fen, { skill: 20, depth })
+  /**
+   * The bot's move for a position at a target Elo (see bots/strength.ts for how the Elo is produced).
+   * `legal` lists every legal move in UCI notation (used for the occasional careless move of the weakest bots).
+   */
+  async botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random): Promise<SearchResult> {
+    const s = strengthFor(elo)
+    if (s.mode !== 'weak') {
+      return this.search(fen, { skill: 20, movetime: s.movetime, limitElo: s.mode === 'uci' ? s.uciElo : undefined })
+    }
+    // Weak bot: look at the best few moves, then choose among them like a human who misses things.
+    const lines = new Map<number, { uci: string; cp: number; depth: number }>()
+    const mover = fen.split(' ')[1] === 'b' ? -1 : 1
+    const res = await this.search(fen, { skill: s.skill, movetime: s.movetime, depth: s.depth, multipv: s.multipv }, (info) => {
+      const first = info.pv?.[0]
+      if (!info.score || !first) return
+      const rank = info.multipv ?? 1
+      const prev = lines.get(rank)
+      if (!prev || (info.depth ?? 0) >= prev.depth) lines.set(rank, { uci: first, cp: scoreToCp(info.score) * mover, depth: info.depth ?? 0 })
+    })
+    const candidates: Candidate[] = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ uci: v.uci, cp: v.cp }))
+    const move = pickWeakMove(candidates, legal, s, rng) ?? res.bestMove
+    return { ...res, bestMove: move }
   }
 
   /** Ask a running search to finish early. Its result is still delivered to the waiting caller. */

@@ -163,6 +163,41 @@ if (process.env.EXPECT_BACKEND) {
   await page.close()
 }
 
+// The other engine paths: a bot at 2200 (Stockfish's own UCI_Elo option), the weakest bot (shallow multi-line search plus careless moves)
+// and full-strength Stockfish. Each must pick a bot, start the game by moving, and get a legal reply.
+for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Beginner', 'Pebble', '250'], ['Engine', null, 'Maximum']]) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/computer', { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
+    await page.getByRole('tab', { name: tabName }).click()
+    if (botName) await page.getByRole('option', { name: new RegExp('^' + botName) }).click()
+    else await page.locator('#engine-elo').fill('3200')
+    const shown = await page.evaluate(() => document.body.innerText)
+    if (!shown.includes(expectElo)) fail(`computer (${tabName}): expected "${expectElo}" on the page`)
+    const click = async (sq) => {
+      const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+      await page.waitForTimeout(150)
+    }
+    await click('e2'); await click('e4')
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
+      return b && !b.disabled
+    }, null, { timeout: 60000 })
+    const body = await page.evaluate(() => document.body.innerText)
+    if (/engine files are missing|could not start|did not respond|illegal move/i.test(body)) fail(`computer (${tabName}): engine error: ` + body.replace(/\s+/g, ' ').slice(0, 300))
+    else console.log(`computer (${tabName}${botName ? ' ' + botName : ''}): replied to 1.e4 ok`)
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail(`computer (${tabName}): ` + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail(`computer (${tabName}): ` + e)
+  await page.close()
+}
+
 await browser.close()
 console.log(failures ? `\nSMOKE TEST FAILED (${failures} problems)` : '\nSMOKE TEST PASSED')
 process.exit(failures ? 1 : 0)
