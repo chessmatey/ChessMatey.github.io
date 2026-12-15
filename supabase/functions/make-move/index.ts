@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
     const b = Number.isFinite(blur) ? Math.trunc(blur as number) : 0
     const h = Number.isFinite(hiddenMs) ? Math.trunc(hiddenMs as number) : 0
     if (b > 0 || h > 0) {
-      await admin.rpc('record_move_telemetry', { p_game: gameId, p_ply: expectedPly + 1, p_user: user.id, p_blur: b, p_hidden_ms: h })
+      await admin.rpc('record_move_telemetry', { p_game: gameId, p_ply: (expectedPly as number) + 1, p_user: user.id, p_blur: b, p_hidden_ms: h })
     }
   }
   return json({ ...data, san: move.san })
