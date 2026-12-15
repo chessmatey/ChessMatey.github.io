@@ -174,7 +174,14 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
     await page.getByRole('tab', { name: tabName }).click()
     if (botName) await page.getByRole('option', { name: new RegExp('^' + botName) }).click()
-    else await page.locator('#engine-elo').fill('3200')
+    else {
+      // a range input is moved by setting its value and firing the events React listens to
+      await page.locator('#engine-elo').evaluate((el) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '3200')
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
     const shown = await page.evaluate(() => document.body.innerText)
     if (!shown.includes(expectElo)) fail(`computer (${tabName}): expected "${expectElo}" on the page`)
     const click = async (sq) => {

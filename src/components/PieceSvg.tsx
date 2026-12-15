@@ -4,6 +4,9 @@ import type { Color, PieceSymbol } from 'chess.js'
  * Original vector chess pieces (drawn for chessmatey, not copied from any set). One 100x100 drawing per piece
  * type; colour only changes the fill/stroke, so white and black are always consistent.
  */
+/** A circle as a path, centred on (x, y). */
+const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
+
 const BODY: Record<PieceSymbol, string[]> = {
   p: [
     'M50 20a13 13 0 1 1 0 26a13 13 0 0 1 0-26z',
@@ -21,8 +24,9 @@ const BODY: Record<PieceSymbol, string[]> = {
     'M33 82c4-8 8-12 9-17h16c1 5 5 9 9 17z',
   ],
   q: [
-    'M26 82l-6-44l16 17l7-27l7 25l7-25l7 27l16-17l-6 44z',
-    'M20 33a5 5 0 1 1 0 .1zM36 24a5 5 0 1 1 0 .1zM50 20a5 5 0 1 1 0 .1zM64 24a5 5 0 1 1 0 .1zM80 33a5 5 0 1 1 0 .1z',
+    // crown with five points, a waist and a flared foot; the balls sit exactly on the points
+    'M19 38L31 60L34 33L43 58L50 29L57 58L66 33L69 60L81 38C80 58 74 65 72 75L75 82H25L28 75C26 65 20 58 19 38z',
+    dot(19, 34, 4.4), dot(34, 29, 4.4), dot(50, 25, 4.8), dot(66, 29, 4.4), dot(81, 34, 4.4),
   ],
   k: [
     'M46 8h8v8h8v8h-8v8h-8v-8h-8v-8h8z',
@@ -36,7 +40,7 @@ const DETAIL: Partial<Record<PieceSymbol, string>> = {
   r: 'M30 46h40M36 66h28',
   n: 'M40 34c-3 3-5 6-6 10M56 25c10 4 15 12 17 22',
   b: 'M44 34l12-9M40 60h20',
-  q: 'M30 70h40',
+  q: 'M30 72h40',
   k: 'M32 66c10 5 26 5 36 0',
 }
 
