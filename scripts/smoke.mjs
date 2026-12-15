@@ -182,7 +182,7 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
         el.dispatchEvent(new Event('change', { bubbles: true }))
       })
     }
-    await page.waitForFunction((t) => document.body.innerText.includes(t), expectElo, { timeout: 5000 })
+    await page.waitForFunction((t) => document.body.innerText.toLowerCase().includes(t.toLowerCase()), expectElo, { timeout: 5000 })
       .catch(() => fail(`computer (${tabName}): expected "${expectElo}" on the page`))
     const click = async (sq) => {
       const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
