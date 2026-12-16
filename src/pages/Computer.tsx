@@ -73,6 +73,8 @@ export default function Computer() {
   const [evalScore, setEvalScore] = useState<Score | null>(null)
   const [feedback, setFeedback] = useState<(Feedback & { san: string; best: string | null }) | null>(null)
   const lastEval = useRef<{ score: Score; best: string | null } | null>(null)
+  /** the evaluation of the current position while it is still being computed (a quick move must wait for it, not skip the label) */
+  const pendingEval = useRef<Promise<{ score: Score; best: string | null } | null> | null>(null)
   const evalOnRef = useRef(false)
   const [assists, setAssists] = useState(0)
   const [hint, setHint] = useState<{ from: Square; to: Square } | null>(null)
@@ -177,6 +179,13 @@ export default function Computer() {
     }
   }, [])
 
+  /** Starts evaluating the current position and remembers both the running request and its result. */
+  const refreshEval = useCallback((token: number): Promise<{ score: Score; best: string | null } | null> => {
+    const p = evaluateNow(token).then((e) => { if (token === tokenRef.current) lastEval.current = e; return e })
+    pendingEval.current = p
+    return p
+  }, [evaluateNow])
+
   const requestEngineMove = useCallback(async () => {
     const engine = engineRef.current
     const chess = chessRef.current
@@ -206,11 +215,11 @@ export default function Computer() {
       const m = tryMove(chess, p.from as Square, p.to as Square, p.promotion as PromotionPiece | undefined)
       if (!m) { setError('The engine returned an illegal move. Please restart the game.'); return }
       const end = afterMove(m, mover)
-      if (!end && evalOnRef.current) lastEval.current = await evaluateNow(token)
+      if (!end && evalOnRef.current) void refreshEval(token)
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
     }
-  }, [afterMove, evaluateNow, startFen])
+  }, [afterMove, refreshEval, startFen])
 
   // After a game starts (and the clock is reset), let the engine open if the player is Black.
   useEffect(() => {
@@ -243,7 +252,7 @@ export default function Computer() {
     // the eval bar and move feedback are help, so each one counts once toward the crown total
     assistsRef.current = (evalBarOn ? 1 : 0) + (feedbackOn ? 1 : 0)
     evalOnRef.current = evalBarOn || feedbackOn
-    lastEval.current = null
+    lastEval.current = null; pendingEval.current = null
     setEvalScore(null); setFeedback(null)
     setAssists(assistsRef.current); setHint(null); setEarned(0); lastSayPly.current = -10
     setBotSay(chosen.hello)
@@ -254,8 +263,7 @@ export default function Computer() {
     setPhaseBoth('playing')
     setStartToken((t) => t + 1)
     if (evalOnRef.current) {
-      const t = tokenRef.current
-      void evaluateNow(t).then((e) => { if (t === tokenRef.current) lastEval.current = e })
+      void refreshEval(tokenRef.current)
     }
   }
 
@@ -271,21 +279,24 @@ export default function Computer() {
     const m = tryMove(chess, from, to, promotion)
     if (!m) return
     setHint(null)
-    const before = lastEval.current
     const uci = m.from + m.to + (m.promotion ?? '')
-    const sanBest = (() => {
-      if (!before?.best) return null
-      try {
-        const c = new Chess(m.before)
-        const p = uciToParts(before.best)
-        return c.move({ from: p.from, to: p.to, promotion: p.promotion })?.san ?? null
-      } catch { return null }
-    })()
+    const beforeNow = lastEval.current
+    const beforePending = pendingEval.current
     const ended = afterMove(m, mover)
     if (ended || phaseRef.current !== 'playing') return
     void (async () => {
       const token = tokenRef.current
       if (evalOnRef.current) {
+        // the evaluation of the position before this move may still be running: wait for it
+        const before = beforeNow ?? (await beforePending)
+        const sanBest = (() => {
+          if (!before?.best) return null
+          try {
+            const c = new Chess(m.before)
+            const p = uciToParts(before.best)
+            return c.move({ from: p.from, to: p.to, promotion: p.promotion })?.san ?? null
+          } catch { return null }
+        })()
         const after = await evaluateNow(token)
         if (token !== tokenRef.current) return
         if (after && before && feedbackOn) {
@@ -293,6 +304,7 @@ export default function Computer() {
           setFeedback({ ...fb, san: m.san, best: fb.label === 'best' ? null : sanBest })
         }
         lastEval.current = after
+        pendingEval.current = null
       }
       if (token === tokenRef.current && phaseRef.current === 'playing') void requestEngineMove()
     })()
@@ -316,8 +328,8 @@ export default function Computer() {
     setFeedback(null)
     if (chess.turn() !== userColor) void requestEngineMove()
     else if (evalOnRef.current) {
-      const t = ++tokenRef.current
-      void evaluateNow(t).then((e) => { if (t === tokenRef.current) lastEval.current = e })
+      lastEval.current = null
+      void refreshEval(++tokenRef.current)
     }
   }
 
