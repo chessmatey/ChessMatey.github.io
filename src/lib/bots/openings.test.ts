@@ -34,7 +34,8 @@ describe('opening books', () => {
 
   it('follows its line, answers 1.e4 as Black from its own book, and leaves the book when the opponent deviates', () => {
     const bot = { id: 'x', mood: 'serious' as const, elo: 2000 }
-    expect(bookMove(bot, 'w', [], () => 0.5)).toBe('e4')
+    expect(bookMove(bot, 'w', [], () => 0.4)).toBe('e4') // two lines start differently (e4, d4): the roll picks the first
+    expect(bookMove(bot, 'w', [], () => 0.9)).toBe('d4')
     expect(bookMove(bot, 'w', ['e4', 'e5', 'Nf3', 'Nc6'], () => 0.5)).toBe('Bb5')
     expect(bookMove(bot, 'b', ['e4'], () => 0.5)).toBe('e5')
     expect(bookMove(bot, 'b', ['e4', 'c5'], () => 0.5)).toBeNull()
