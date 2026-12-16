@@ -430,7 +430,7 @@ export default function Computer() {
             <div>
               <div className="mb-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Opponents">
                 {TABS.map((t) => (
-                  <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${tab === t.id ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => { setTab(t.id); if (t.id !== 'engine' && botById(botId)?.category !== t.id) { const list = botsIn(t.id); setBotId(list[Math.floor(list.length / 2)].id) } }}>{t.label}</button>
+                  <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${tab === t.id ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => { setTab(t.id); if (t.id !== 'engine' && t.id !== 'adaptive' && botById(botId)?.category !== t.id) { const list = botsIn(t.id); setBotId(list[Math.floor(list.length / 2)].id) } }}>{t.label}</button>
                 ))}
               </div>
               {tab === 'adaptive' ? (
