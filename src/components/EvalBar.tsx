@@ -7,7 +7,7 @@ export function EvalBar({ score, flipped }: { score: Score | null; flipped: bool
   const whiteAhead = score ? scoreToCp(score) >= 0 : true
   return (
     <div
-      className="relative w-4 shrink-0 self-stretch overflow-hidden rounded-md bg-[#403d39] sm:w-5"
+      className="relative w-6 shrink-0 self-stretch overflow-hidden rounded-md bg-[#403d39]"
       role="img"
       aria-label={score ? `Engine evaluation ${formatScore(score)} (positive favours White)` : 'Evaluation loading'}
       data-eval-bar
@@ -17,7 +17,7 @@ export function EvalBar({ score, flipped }: { score: Score | null; flipped: bool
         style={{ height: `${white}%` }}
       />
       <span
-        className={`absolute inset-x-0 text-center text-[9px] font-bold leading-none ${whiteAhead ? (flipped ? 'top-1 text-[#403d39]' : 'bottom-1 text-[#403d39]') : (flipped ? 'bottom-1 text-[#f0f0ea]' : 'top-1 text-[#f0f0ea]')}`}
+        className={`absolute inset-x-0 whitespace-nowrap text-center text-[9px] font-bold leading-none tracking-tighter ${whiteAhead ? (flipped ? 'top-1 text-[#403d39]' : 'bottom-1 text-[#403d39]') : (flipped ? 'bottom-1 text-[#f0f0ea]' : 'top-1 text-[#f0f0ea]')}`}
       >
         {label}
       </span>
