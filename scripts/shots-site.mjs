@@ -18,4 +18,26 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 720 }], ['phon
   }
   await page.close()
 }
+// In a game with the evaluation bar and move feedback on, and the Coach tab
+for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
+  try {
+    await page.goto(base + '/computer', { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="e2"]')
+    await page.getByRole('tab', { name: 'Coach' }).click()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${dir}/site-${tag}-coach.png` })
+    await page.getByRole('tab', { name: 'Master' }).click()
+    await page.getByRole('option', { name: /^Evander/ }).click()
+    await page.getByLabel('Evaluation bar').check()
+    await page.getByLabel('Move feedback').check()
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.locator('[data-square="e2"]').click({ timeout: 30000 })
+    await page.locator('[data-square="e4"]').click({ timeout: 30000 })
+    await page.waitForSelector('[data-feedback]', { timeout: 60000 })
+    await page.waitForTimeout(6000) // the bot answers
+    await page.screenshot({ path: `${dir}/site-${tag}-game-eval.png` })
+  } catch (e) { console.log('game shot failed', tag, e.message) }
+  await page.close()
+}
 await browser.close()
