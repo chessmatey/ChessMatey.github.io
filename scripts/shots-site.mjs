@@ -32,6 +32,7 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
     await page.getByLabel('Evaluation bar').check()
     await page.getByLabel('Move feedback').check()
     await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForSelector('[data-eval-bar]', { timeout: 30000 })
     await page.locator('[data-square="e2"]').click({ timeout: 30000 })
     await page.locator('[data-square="e4"]').click({ timeout: 30000 })
     await page.waitForSelector('[data-feedback]', { timeout: 60000 })
