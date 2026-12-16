@@ -218,11 +218,8 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     await page.getByRole('option', { name: /^Evander/ }).click()
     await page.getByLabel('Evaluation bar').check()
     await page.getByLabel('Move feedback').check()
-    const click = async (sq) => {
-      const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
-      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
-      await page.waitForTimeout(150)
-    }
+    // locator.click waits until the board has stopped moving (the layout changes when the game starts)
+    const click = async (sq) => { await page.locator(`[data-square="${sq}"]`).click({ timeout: 30000 }); await page.waitForTimeout(150) }
     await page.getByRole('button', { name: 'Start game' }).click()
     await page.waitForSelector('[data-eval-bar]', { timeout: 30000 })
     await click('e2'); await click('e4')
