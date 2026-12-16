@@ -27,11 +27,14 @@ export class NodeEngine {
 
   static async create(): Promise<NodeEngine> {
     const dir = join('node_modules', 'stockfish', 'src')
+    // The single-threaded build does not read commands from a pipe under Node; the standard build does (probed in CI) and
+    // is limited to one search thread by its own option, so its strength matches what runs in the browser.
     const files = readdirSync(dir)
-    const script = files.find((f) => /single\.js$/.test(f) && !/lite/.test(f)) ?? files.find((f) => /single.*\.js$/.test(f))
-    if (!script) throw new Error('no single-threaded Stockfish build in ' + dir)
-    const e = new NodeEngine(spawn('node', [join(dir, script)]))
+    const script = files.find((f) => f === 'stockfish-nnue-16.js') ?? files.find((f) => /no-simd\.js$/.test(f))
+    if (!script) throw new Error('no usable Stockfish build in ' + dir)
+    const e = new NodeEngine(spawn(process.execPath, [join(dir, script)]))
     await e.command('uci', 'uciok', 30000)
+    await e.command('setoption name Threads value 1', null, 0)
     await e.command('setoption name Hash value 32', null, 0)
     await e.command('isready', 'readyok', 30000)
     return e
