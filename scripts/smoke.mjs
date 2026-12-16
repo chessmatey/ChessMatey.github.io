@@ -251,8 +251,6 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     await page.getByRole('tab', { name: 'Coach' }).click()
     await page.waitForFunction(() => /plays at about 800/i.test(document.body.innerText), null, { timeout: 5000 })
       .catch(() => fail('computer (Coach): expected the starting level 800'))
-    await page.getByRole('button', { name: 'Start game' }).click()
-    await page.waitForSelector('[data-square="e2"]')
     const click = async (sq) => {
       const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
