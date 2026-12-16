@@ -24,7 +24,9 @@ describe('strengthFor', () => {
     expect(strengthFor(250).temperature).toBeGreaterThan(strengthFor(1300).temperature)
     expect(strengthFor(250).depth).toBe(1)
     expect(strengthFor(250).carelessness).toBeGreaterThan(strengthFor(900).carelessness)
-    expect(strengthFor(1000).carelessness).toBe(0)
+    expect(strengthFor(1000).carelessness).toBeGreaterThan(0)
+    expect(strengthFor(1319).carelessness).toBeGreaterThan(0)
+    expect(strengthFor(1319).depth).toBeLessThanOrEqual(6)
   })
   it('clamps to the supported range', () => {
     expect(clampElo(10)).toBe(250)

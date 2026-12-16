@@ -53,10 +53,13 @@ export function strengthFor(rawElo: number): Strength {
     uciElo: UCI_ELO_MIN,
     skill: Math.round(t * 8),
     movetime: 120 + Math.round(t * 280),
-    depth: Math.max(1, Math.round(1 + t * 7)),
+    // search depth stops growing at 6: above that the bot is held back by careless moves and noisy choices, not by depth
+    depth: Math.min(6, Math.max(1, Math.round(1 + t * 7))),
     multipv: 6,
     temperature: 360 * Math.pow(0.1, t), // 360 cp at 250 -> 36 cp at 1320
-    carelessness: elo >= 1000 ? 0 : 0.3 * ((1000 - elo) / 750),
+    // chance of a random legal move: 30% at 250, falling to 12% at 700 and then slowly to 7% at 1319. (A calibration run showed
+    // that dropping it to zero at 1000 made 1000-1300 bots play about 500 Elo stronger than their label.)
+    carelessness: elo < 700 ? 0.3 - 0.18 * ((elo - 250) / 450) : 0.12 - 0.05 * ((elo - 700) / 619),
   }
 }
 
