@@ -37,6 +37,29 @@ export function clampElo(elo: number): number {
   return Math.max(MIN_BOT_ELO, Math.min(MAX_BOT_ELO, Math.round(elo)))
 }
 
+/**
+ * Calibration curve for the weak bots. A bot's label Elo is mapped to the "settings Elo" whose parameters (depth, noise,
+ * careless moves) were MEASURED to play at that strength: the second calibration run (804 games, Stockfish scale) showed
+ * that bots labelled 400-1300 played about 300 Elo stronger than their label when the parameters followed the label directly.
+ * Points are (label, settings), interpolated linearly; re-measure with the "Calibrate bot Elo" workflow after changing them.
+ */
+const WEAK_CURVE: [number, number][] = [
+  [250, 250], [300, 270], [350, 290], [400, 340], [450, 365], [550, 420], [700, 470], [850, 540], [1000, 700], [1150, 850], [1320, 1000],
+]
+
+export function weakSettingsElo(elo: number): number {
+  const c = WEAK_CURVE
+  if (elo <= c[0][0]) return c[0][1]
+  for (let i = 1; i < c.length; i++) {
+    if (elo <= c[i][0]) {
+      const [x0, y0] = c[i - 1]
+      const [x1, y1] = c[i]
+      return y0 + ((y1 - y0) * (elo - x0)) / (x1 - x0)
+    }
+  }
+  return c[c.length - 1][1]
+}
+
 export function strengthFor(rawElo: number): Strength {
   const elo = clampElo(rawElo)
   if (elo >= MAX_BOT_ELO) {
@@ -47,7 +70,8 @@ export function strengthFor(rawElo: number): Strength {
     return { mode: 'uci', uciElo: Math.min(elo, UCI_ELO_MAX), skill: 20, movetime, multipv: 1, temperature: 0, carelessness: 0 }
   }
   // weak mode: 250..1319
-  const t = (elo - MIN_BOT_ELO) / (UCI_ELO_MIN - MIN_BOT_ELO) // 0..1
+  const p = weakSettingsElo(elo) // see WEAK_CURVE
+  const t = (p - MIN_BOT_ELO) / (UCI_ELO_MIN - MIN_BOT_ELO) // 0..1
   return {
     mode: 'weak',
     uciElo: UCI_ELO_MIN,
@@ -59,7 +83,7 @@ export function strengthFor(rawElo: number): Strength {
     temperature: 360 * Math.pow(0.1, t), // 360 cp at 250 -> 36 cp at 1320
     // chance of a random legal move: 30% at 250, falling to 12% at 700 and then slowly to 7% at 1319. (A calibration run showed
     // that dropping it to zero at 1000 made 1000-1300 bots play about 500 Elo stronger than their label.)
-    carelessness: elo < 700 ? 0.3 - 0.18 * ((elo - 250) / 450) : 0.12 - 0.05 * ((elo - 700) / 619),
+    carelessness: p < 700 ? 0.3 - 0.18 * ((p - 250) / 450) : 0.12 - 0.05 * ((p - 700) / 619),
   }
 }
 

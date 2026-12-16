@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampElo, humanDelayMs, pickWeakMove, strengthFor, type Candidate } from './strength'
+import { clampElo, humanDelayMs, pickWeakMove, strengthFor, weakSettingsElo, type Candidate } from './strength'
 
 // deterministic pseudo-random source
 function lcg(seed: number) {
@@ -90,5 +90,15 @@ describe('humanDelayMs', () => {
       expect(d).toBeGreaterThanOrEqual(300)
       expect(d).toBeLessThanOrEqual(1500)
     }
+  })
+  it('the weak-bot calibration curve is monotone and never above the label', () => {
+    let prev = 0
+    for (let e = 250; e <= 1320; e += 10) {
+      const p = weakSettingsElo(e)
+      expect(p).toBeGreaterThanOrEqual(prev)
+      expect(p).toBeLessThanOrEqual(e)
+      prev = p
+    }
+    expect(weakSettingsElo(250)).toBe(250)
   })
 })
