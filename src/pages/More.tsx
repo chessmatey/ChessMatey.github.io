@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { InstallButton } from '../components/InstallButton'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -35,6 +36,7 @@ export default function More() {
         <h1 className="font-display text-3xl font-bold">{t('more.title')}</h1>
         <p className="text-sm text-ink-500 dark:text-ink-300">{t('more.subtitle')}</p>
       </div>
+      <InstallButton />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i) => {
           const body = (

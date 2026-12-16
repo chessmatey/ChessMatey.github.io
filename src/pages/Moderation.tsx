@@ -4,15 +4,18 @@ import { Gate } from '../components/Gate'
 import { friendlyError, rpc } from '../lib/online'
 import { FairPlayPanel } from './FairPlayPanel'
 
+interface Appeal { id: string; user_id: string; username: string; message: string; status: string; decision_note: string | null; created_at: string; until: string | null; suspension_reason: string | null; confirmed_flags: number }
 interface Report {
-  id: string; reason: string; game_id: string | null; created_at: string; resolved: boolean; resolution: string | null
+  id: string; reason: string; category?: string; game_id: string | null; created_at: string; resolved: boolean; resolution: string | null
   reporter: string; reported: string; reported_id: string; reports_against: number; suspended: boolean
 }
 interface Action { id: number; action: string; detail: string | null; created_at: string; admin: string | null; target_name: string | null }
 
 function ModerationInner() {
   const [allowed, setAllowed] = useState<boolean | null>(null)
-  const [section, setSection] = useState<'reports' | 'fairplay'>('reports')
+  const [section, setSection] = useState<'reports' | 'fairplay' | 'appeals'>('reports')
+  const [appeals, setAppeals] = useState<Appeal[]>([])
+  const [appealNote, setAppealNote] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<'open' | 'resolved'>('open')
   const [reports, setReports] = useState<Report[]>([])
   const [actions, setActions] = useState<Action[]>([])
@@ -20,10 +23,15 @@ function ModerationInner() {
   const [hours, setHours] = useState<Record<string, number>>({})
   const [error, setError] = useState<string | null>(null)
 
+  const decideAppeal = async (id: string, decision: 'lift' | 'uphold') => {
+    setError(null)
+    try { await rpc('mod_decide_appeal', { p_appeal: id, p_decision: decision, p_note: appealNote[id] ?? '' }); await load() } catch (e) { setError(friendlyError((e as Error).message)) }
+  }
+
   const load = useCallback(async () => {
     try {
-      const [r, a] = await Promise.all([rpc<Report[]>('mod_list_reports', { p_resolved: tab === 'resolved', p_limit: 100 }), rpc<Action[]>('mod_recent_actions', { p_limit: 30 })])
-      setReports(r); setActions(a); setAllowed(true)
+      const [r, a, ap] = await Promise.all([rpc<Report[]>('mod_list_reports', { p_resolved: tab === 'resolved', p_limit: 100 }), rpc<Action[]>('mod_recent_actions', { p_limit: 30 }), rpc<Appeal[]>('mod_list_appeals', { p_status: 'open', p_limit: 100 })])
+      setReports(r); setActions(a); setAppeals(ap); setAllowed(true)
     } catch (e) {
       const m = (e as Error).message
       if (m.includes('do not have access')) setAllowed(false)
@@ -46,9 +54,30 @@ function ModerationInner() {
       <h1 className="font-display text-3xl font-bold">Moderation</h1>
       <div className="flex gap-2" role="tablist" aria-label="Moderation sections">
         <button role="tab" aria-selected={section === 'reports'} className={section === 'reports' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSection('reports')}>Reports</button>
+        <button role="tab" aria-selected={section === 'appeals'} className={section === 'appeals' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSection('appeals')}>Appeals{appeals.length ? ` (${appeals.length})` : ''}</button>
         <button role="tab" aria-selected={section === 'fairplay'} className={section === 'fairplay' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSection('fairplay')}>Fair play</button>
       </div>
       {section === 'fairplay' && <FairPlayPanel onChanged={() => void load()} />}
+      {section === 'appeals' && (
+        <div className="space-y-4">
+          {error && <p role="alert" className="card !border-red-500/40 text-sm font-medium text-red-500">{error}</p>}
+          {appeals.length === 0 && <p className="card text-sm text-ink-500 dark:text-ink-300">No open appeals.</p>}
+          {appeals.map((a) => (
+            <div key={a.id} className="card space-y-2 text-sm">
+              <p><strong>{a.username}</strong> · suspended until {a.until ? new Date(a.until).toLocaleString() : 'n/a'} · {a.confirmed_flags} confirmed fair-play flag{a.confirmed_flags === 1 ? '' : 's'}</p>
+              <p className="text-xs text-ink-400">Suspension reason: {a.suspension_reason ?? 'n/a'}</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-ink-100 p-3 dark:bg-ink-800">{a.message}</p>
+              <label className="block text-xs font-semibold">Decision note (the player will see it)
+                <input className="input mt-1" maxLength={300} value={appealNote[a.id] ?? ''} onChange={(e) => setAppealNote((n) => ({ ...n, [a.id]: e.target.value }))} />
+              </label>
+              <div className="flex gap-2">
+                <button className="btn-primary" disabled={(appealNote[a.id] ?? '').trim().length < 3} onClick={() => void decideAppeal(a.id, 'lift')}>Lift suspension</button>
+                <button className="btn-secondary" disabled={(appealNote[a.id] ?? '').trim().length < 3} onClick={() => void decideAppeal(a.id, 'uphold')}>Keep suspension</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {section === 'reports' && <>
       <div className="flex gap-2" role="group" aria-label="Report status">
         {(['open', 'resolved'] as const).map((t) => <button key={t} className={`${tab === t ? 'btn-primary' : 'btn-secondary'} capitalize`} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
@@ -62,7 +91,7 @@ function ModerationInner() {
             <p className="text-xs text-ink-400">{new Date(r.created_at).toLocaleString()} · {r.reports_against} report{r.reports_against === 1 ? '' : 's'} against this user{r.suspended ? ' · currently suspended' : ''}</p>
           </div>
           {/* the reason is user-written text: React escapes it, and it is never rendered as HTML */}
-          <p className="whitespace-pre-wrap rounded-lg bg-ink-100 px-3 py-2 dark:bg-ink-800">{r.reason}</p>
+          <p className="whitespace-pre-wrap rounded-lg bg-ink-100 px-3 py-2 dark:bg-ink-800">{r.category && <span className="mr-2 rounded-md bg-ink-200 px-1.5 py-0.5 text-xs font-bold uppercase dark:bg-ink-700">{r.category}</span>}{r.reason}</p>
           {r.game_id && <Link to={`/game/${r.game_id}`} className="text-gold-600 underline dark:text-gold-400">View the game</Link>}
           {r.resolved ? <p className="text-xs text-ink-400">Resolved{r.resolution ? `: ${r.resolution}` : ''}</p> : (
             <div className="flex flex-wrap items-end gap-2">

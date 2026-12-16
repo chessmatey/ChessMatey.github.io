@@ -132,6 +132,7 @@ export default function Friends() {
       case 'friend_accepted': return `${names[n.payload.user_id as string] ?? 'A player'} accepted your friend request.`
       case 'game_invite': return `${who} challenged you to a game.`
       case 'achievement': return `Achievement unlocked: ${String(n.payload.achievement_id ?? '').replace(/_/g, ' ')}.`
+      case 'report_update': case 'moderation': case 'appeal_update': return String(n.payload.message ?? 'A moderator sent you an update.')
       default: return 'New notification.'
     }
   }

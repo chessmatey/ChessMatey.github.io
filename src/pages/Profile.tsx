@@ -3,9 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { backendConfigured, supabase } from '../lib/supabase'
 import { skillOption } from '../lib/skill'
+import { ReportDialog } from '../components/ReportDialog'
 
 interface P { id: string; username: string; skill_level?: string; avatar_url: string | null; bio: string; xp: number; level: number; streak_days: number; created_at: string; last_seen_at: string | null }
-interface R { kind: string; rating: number; peak: number; games: number; wins: number; losses: number; draws: number }
+interface R { kind: string; rating: number; rd: number; peak: number; games: number; wins: number; losses: number; draws: number }
+/** Elo is shown with a "?" until its uncertainty (Glicko-2 rating deviation) falls to this value. */
+const PROVISIONAL_RD = 110
 interface Ach { achievement_id: string; earned_at: string; achievements: { title: string; description: string } | null }
 interface G { id: string; white_id: string | null; result: string | null; time_kind: string; ended_at: string | null; white: { username: string } | null; black: { username: string } | null }
 
@@ -19,6 +22,7 @@ export default function Profile() {
   const [games, setGames] = useState<G[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const [rel, setRel] = useState<'none' | 'friends' | 'pending'>('none')
+  const [reporting, setReporting] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -30,7 +34,7 @@ export default function Profile() {
       if (!prof.data) return setState('missing')
       const pr = prof.data as P
       const [r, a, g] = await Promise.all([
-        c.from('ratings').select('kind,rating,peak,games,wins,losses,draws').eq('user_id', pr.id),
+        c.from('ratings').select('kind,rating,rd,peak,games,wins,losses,draws').eq('user_id', pr.id),
         c.from('user_achievements').select('achievement_id,earned_at,achievements(title,description)').eq('user_id', pr.id),
         c.from('games').select('id,white_id,result,time_kind,ended_at,white:profiles!games_white_id_fkey(username),black:profiles!games_black_id_fkey(username)')
           .eq('status', 'finished').eq('is_public', true).or(`white_id.eq.${pr.id},black_id.eq.${pr.id}`).order('ended_at', { ascending: false }).limit(10),
@@ -73,13 +77,7 @@ export default function Profile() {
     const { error } = await supabase.from('blocks').insert({ blocker_id: user.id, blocked_id: p.id })
     setMsg(error ? error.message : `${p.username} is blocked.`)
   }
-  const report = async () => {
-    if (!supabase || !user) return
-    const reason = window.prompt(`Why are you reporting ${p.username}? (3-1000 characters)`)
-    if (!reason) return
-    const { error } = await supabase.from('reports').insert({ reporter_id: user.id, reported_id: p.id, reason: reason.slice(0, 1000) })
-    setMsg(error ? error.message : 'Report sent. Thank you.')
-  }
+  const report = () => setReporting(true)
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -104,6 +102,7 @@ export default function Profile() {
         {mine && <Link to="/settings" className="btn-secondary">Edit profile</Link>}
       </section>
       {msg && <p role="status" className="text-sm font-medium text-gold-600">{msg}</p>}
+      {reporting && <ReportDialog userId={p.id} username={p.username} onClose={() => setReporting(false)} onDone={setMsg} />}
 
       <section className="card" aria-label="Elo">
         <h2 className="font-display text-lg font-bold">Elo</h2>
@@ -111,7 +110,10 @@ export default function Profile() {
           {ratings.map((r) => (
             <div key={r.kind} className="rounded-xl bg-ink-50 p-3 dark:bg-ink-800">
               <p className="text-xs font-semibold capitalize text-ink-400">{r.kind}</p>
-              <p className="font-display text-2xl font-bold">{Math.round(r.rating)}</p>
+              <p className="font-display text-2xl font-bold">
+                {Math.round(r.rating)}
+                {r.games > 0 && r.rd > PROVISIONAL_RD && <span className="ml-0.5 cursor-help text-gold-500" title="Provisional: this Elo is still settling and moves faster while the system learns your level" aria-label="Provisional rating">?</span>}
+              </p>
               <p className="text-xs text-ink-400">{r.games > 0 ? `peak ${Math.round(r.peak)}` : 'Unrated'}</p>
             </div>
           ))}

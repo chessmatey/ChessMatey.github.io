@@ -17,6 +17,7 @@ import { classifyTimeControl, describeTimeControl } from '../../shared/timeContr
 import { endBadges } from '../lib/chess/badges'
 import { openReview } from '../lib/review'
 import { FocusMeter } from '../lib/focus'
+import { ReportDialog } from '../components/ReportDialog'
 
 const ABANDON_MS = 60_000
 
@@ -43,6 +44,8 @@ export default function Game() {
     meter.start()
     return () => meter.stop()
   }, [])
+  const [reporting, setReporting] = useState(false)
+  const [reportMsg, setReportMsg] = useState<string | null>(null)
   const [premove, setPremove] = useState<Premove | null>(null)
   const [bookmarked, setBookmarked] = useState(false)
 
@@ -422,6 +425,12 @@ export default function Game() {
         {outcome && !showResult && (
           <button className="btn-secondary w-full" onClick={() => setShowResult(true)}>Show result</button>
         )}
+
+        {myColor && opponentId && (game.ply >= 2 || finished) && (
+          <button className="btn-secondary w-full" onClick={() => setReporting(true)}>Report {names[opponentId] ?? 'opponent'}</button>
+        )}
+        {reportMsg && <p className="card !p-3 text-sm" role="status">{reportMsg}</p>}
+        {reporting && opponentId && <ReportDialog userId={opponentId} username={names[opponentId] ?? 'opponent'} gameId={id} onClose={() => setReporting(false)} onDone={setReportMsg} />}
       </aside>
     </div>
   )

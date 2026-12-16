@@ -90,7 +90,7 @@ select pg_temp.must_fail($$select public.mod_suspend(pg_temp.u(54), 24, 'spam')$
 select pg_temp.must_fail($$select * from public.admins$$, 'admins table is not readable');
 select pg_temp.must_fail($$insert into public.admins (user_id) values (auth.uid())$$, 'users cannot make themselves admin');
 select pg_temp.must_fail($$select * from public.suspensions$$, 'suspensions table is not readable');
-insert into public.reports (reporter_id, reported_id, reason) values (pg_temp.u(53), pg_temp.u(54), 'abusive chat messages');
+select public.report_user(pg_temp.u(54), null, 'abuse', 'abusive chat messages');
 select pg_temp.act_as(pg_temp.u(52));
 select pg_temp.expect(public.is_admin(), true, 'admin recognised');
 select pg_temp.expect(jsonb_array_length(public.mod_list_reports(false)), 1, 'admin sees the open report');

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { SuspensionNotice } from './SuspensionNotice'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
 import { useSettings } from '../lib/settings'
@@ -201,6 +202,7 @@ export function Layout() {
           </div>
         )}
 
+        <SuspensionNotice />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:pb-12 lg:px-8">
           <Outlet />
         </main>

@@ -165,6 +165,15 @@ that opens it with the game as a `?pgn=` link. Not carried over from the origina
 CI builds and tests it (`review` job) and the deploy workflow analyses a real game with Stockfish in headless Chromium before publishing (`scripts/smoke-review.mjs`).
 
 
+## Computer opponents: openings, Coach, ladder, evaluation bar
+
+* 39 named bots (250 to 3200) play their own opening repertoire (by personality) for as long as their strength allows, then think for themselves.
+* **Coach** adapts: it starts near 800 and moves 100 up after each win and down after each loss (`chessmatey.adaptive.v1` in your browser).
+* **Bot ladder** tracks which bots you have beaten (stored in your browser, bot games are never rated) and suggests the next challenge.
+* Optional **evaluation bar** and **move feedback** (best, good, inaccuracy, mistake, blunder) come from Stockfish at depth 10. Each counts as help used, so crowns are not awarded the same way.
+* The **Calibrate bot Elo** workflow (Actions, manual) plays the bots against Stockfish anchors and fits a measured rating; until it has been run and reviewed, bot Elo is an approximation. Stockfish runs single-threaded because multi-threaded WASM needs special HTTP headers that GitHub Pages cannot send.
+* The site is an installable app (manifest and service worker): play the computer, the clock and analysis keep working offline.
+
 ## Fair play and usernames
 
 How cheating is detected (and what is not), and how usernames are filtered: see [docs/FAIR_PLAY.md](docs/FAIR_PLAY.md).

@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { DEFAULT_SKILL, isSkillLevel, type SkillLevel } from './skill'
+import { deviceToken } from './device'
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/
 
@@ -43,6 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data.subscription.unsubscribe()
     }
   }, [])
+
+  // once per sign-in, tell the server which browser this is (a hash is stored; see device.ts and the privacy policy)
+  const uid = session?.user?.id
+  useEffect(() => {
+    if (!supabase || !uid) return
+    const token = deviceToken()
+    if (token) void supabase.rpc('touch_device', { p_token: token }).then(() => undefined, () => undefined)
+  }, [uid])
 
   const value = useMemo<AuthCtx>(
     () => ({

@@ -272,6 +272,33 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
   await page.close()
 }
 
+// Installable app: manifest, icons and the service worker (offline reload of the app shell).
+{
+  const before = failures
+  try {
+    const res = await fetch(base + '/manifest.webmanifest')
+    const m = await res.json()
+    if (!res.ok || m.name !== 'chessmatey' || m.display !== 'standalone') fail('pwa: manifest missing or wrong')
+    for (const icon of m.icons ?? []) {
+      const r = await fetch(new URL(icon.src, base + '/'))
+      if (!r.ok || !(r.headers.get('content-type') ?? '').includes('image/png')) fail('pwa: icon not reachable ' + icon.src)
+    }
+    if (!(m.icons ?? []).some((i) => i.sizes === '512x512') || !(m.icons ?? []).some((i) => i.sizes === '192x192')) fail('pwa: 192 and 512 icons required')
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const page = await ctx.newPage()
+    await page.goto(base + '/', { waitUntil: 'load', timeout: 30000 })
+    await page.waitForFunction(() => navigator.serviceWorker?.ready.then(() => true), null, { timeout: 15000 })
+    await page.reload({ waitUntil: 'load' }) // now controlled by the worker
+    await page.waitForTimeout(500)
+    await ctx.setOffline(true)
+    await page.reload({ waitUntil: 'load', timeout: 20000 })
+    await page.waitForFunction(() => (document.getElementById('root')?.innerText ?? '').trim().length > 20, null, { timeout: 15000 })
+    await ctx.setOffline(false)
+    await ctx.close()
+    if (failures === before) console.log('pwa: manifest, icons, service worker and offline reload ok')
+  } catch (e) { fail('pwa: ' + e.message) }
+}
+
 await browser.close()
 console.log(failures ? `\nSMOKE TEST FAILED (${failures} problems)` : '\nSMOKE TEST PASSED')
 process.exit(failures ? 1 : 0)

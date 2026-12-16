@@ -9,7 +9,7 @@ interface Reason { code: string; points: number; detail: string }
 interface Flag {
   id: number; game_id: string; user_id: string; username: string; score: number; reasons: Reason[]; engine: EngineSummary | null
   status: 'open' | 'cleared' | 'confirmed'; source: string; note: string | null; created_at: string; suspended: boolean
-  confirmed_before: number; flags_total: number; reports_30d: number; time_kind: string; base_seconds: number; increment_seconds: number
+  confirmed_before: number; flags_total: number; reports_30d: number; linked_accounts: number; time_kind: string; base_seconds: number; increment_seconds: number
   rating_before: number | null; account_created: string
 }
 interface GameReview {
@@ -32,6 +32,7 @@ export function FairPlayPanel({ onChanged }: { onChanged: () => void }) {
   const [progress, setProgress] = useState<string | null>(null)
   const [engineResult, setEngineResult] = useState<EngineSummary | null>(null)
   const [note, setNote] = useState('')
+  const [linked, setLinked] = useState<{ id: string; username: string; created_at: string; shared_browsers: number; suspended: boolean }[] | null>(null)
   const cancelled = useRef(false)
 
   const load = useCallback(async () => {
@@ -42,7 +43,7 @@ export function FairPlayPanel({ onChanged }: { onChanged: () => void }) {
 
   const open = async (f: Flag) => {
     if (openId === f.id) { setOpenId(null); return }
-    setOpenId(f.id); setReview(null); setEngineResult(f.engine); setNote(''); setProgress(null); setError(null)
+    setLinked(null); setOpenId(f.id); setReview(null); setEngineResult(f.engine); setNote(''); setProgress(null); setError(null)
     try { setReview(await rpc<GameReview>('mod_fp_game', { p_game: f.game_id, p_user: f.user_id })) } catch (e) { setError((e as Error).message) }
   }
 
@@ -109,6 +110,7 @@ export function FairPlayPanel({ onChanged }: { onChanged: () => void }) {
           </button>
           <p className="text-xs text-ink-400">
             {f.flags_total} flag{f.flags_total === 1 ? '' : 's'} in total · {f.confirmed_before} confirmed · {f.reports_30d} player report{f.reports_30d === 1 ? '' : 's'} in 30 days · account created {new Date(f.account_created).toLocaleDateString()}{f.suspended ? ' · currently suspended' : ''}
+            {f.linked_accounts > 0 && <> · <strong>{f.linked_accounts} other account{f.linked_accounts === 1 ? '' : 's'} used in the same browser</strong></>}
           </p>
           <ul className="list-disc space-y-1 pl-5">
             {f.reasons.map((r, i) => <li key={i}>{r.detail} <span className="text-xs text-ink-400">(+{r.points})</span></li>)}
@@ -132,8 +134,15 @@ export function FairPlayPanel({ onChanged }: { onChanged: () => void }) {
                     <p>Engine check: {engineResult.moves} moves analysed · top move {Math.round(engineResult.top1 * 100)}% · top three {Math.round(engineResult.top3 * 100)}% · average loss {engineResult.acpl.toFixed(1)} cp</p>
                   )}
                   {progress && <p className="text-xs text-ink-500" role="status">{progress}</p>}
+                  {linked && (
+                    <div className="rounded-lg bg-ink-100 p-2 text-xs dark:bg-ink-800">
+                      <p className="mb-1 font-semibold">Accounts used in the same browser (families, schools and libraries share computers: context only)</p>
+                      <ul className="list-disc pl-5">{linked.map((l) => <li key={l.id}>{l.username} · joined {new Date(l.created_at).toLocaleDateString()}{l.suspended ? ' · suspended' : ''}</li>)}</ul>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-end gap-2">
                     <button className="btn-secondary" disabled={!!progress && progress.startsWith('Analysing')} onClick={() => void analyse(f)}>Run engine check</button>
+                    {f.linked_accounts > 0 && <button className="btn-secondary" onClick={() => void rpc<NonNullable<typeof linked>>('mod_linked_accounts', { p_user: f.user_id }).then(setLinked).catch((e) => setError((e as Error).message))}>Show shared-browser accounts</button>}
                     {f.status === 'open' && (
                       <>
                         <label className="min-w-[12rem] flex-1 text-xs font-semibold">Decision note (required to confirm)

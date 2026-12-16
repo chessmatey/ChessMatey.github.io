@@ -27,6 +27,8 @@ export function Privacy() {
         <li>Your email address and a hashed password, or the name and email Google or GitHub gives us if you sign in with them.</li>
         <li>Your username, the skill level you picked at sign-up, your Elo ratings, and your game history.</li>
         <li>Your friends, messages, puzzle progress, achievements and settings.</li>
+        <li>For fair play: the time each move took (measured by our server), how often your browser window lost focus while you were deciding a move, and a random identifier your browser makes once. We keep only a hash of that identifier so that moderators can see when several accounts are used from the same browser (for example to catch someone playing against themselves, or returning after a suspension). Families, schools and libraries share computers, so this is only ever context for a human moderator, never an automatic decision. It contains no personal details, clearing your browser's site data creates a new one, rows not seen for 180 days are deleted, and all of it is deleted with your account.</li>
+        <li>Reports you send or that are made about you, and any suspension and appeal, so moderators can review them.</li>
       </ul>
       <H>What we use it for</H>
       <p>Only to run the site: signing you in, matching you with opponents, working out Elo, showing leaderboards and profiles, and letting friends message you. Your username, Elo and games are visible to other players. Your email is not.</p>
