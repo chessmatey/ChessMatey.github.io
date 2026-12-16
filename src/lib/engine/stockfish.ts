@@ -5,15 +5,10 @@
  * The engine files are copied from the `stockfish` npm package into public/stockfish/ by
  * scripts/copy-stockfish.mjs (runs on `npm install`). If they are missing, create() rejects with a clear error.
  */
-import { parseBestMove, parseInfo, scoreToCp, type InfoLine, type Score } from './uci'
-import { pickWeakMove, strengthFor, type Candidate } from '../bots/strength'
+import { parseBestMove, parseInfo, scoreToCp, type InfoLine } from './uci'
+import { chooseBotMove, type SearchResult } from '../bots/play'
 
-export interface SearchResult {
-  bestMove: string | null
-  score: Score | null
-  pv: string[]
-  depth: number
-}
+export type { SearchResult }
 
 interface Manifest {
   script: string
@@ -123,24 +118,8 @@ export class StockfishClient {
    * The bot's move for a position at a target Elo (see bots/strength.ts for how the Elo is produced).
    * `legal` lists every legal move in UCI notation (used for the occasional careless move of the weakest bots).
    */
-  async botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random): Promise<SearchResult> {
-    const s = strengthFor(elo)
-    if (s.mode !== 'weak') {
-      return this.search(fen, { skill: 20, movetime: s.movetime, limitElo: s.mode === 'uci' ? s.uciElo : undefined })
-    }
-    // Weak bot: look at the best few moves, then choose among them like a human who misses things.
-    const lines = new Map<number, { uci: string; cp: number; depth: number }>()
-    const mover = fen.split(' ')[1] === 'b' ? -1 : 1
-    const res = await this.search(fen, { skill: s.skill, movetime: s.movetime, depth: s.depth, multipv: s.multipv }, (info) => {
-      const first = info.pv?.[0]
-      if (!info.score || !first) return
-      const rank = info.multipv ?? 1
-      const prev = lines.get(rank)
-      if (!prev || (info.depth ?? 0) >= prev.depth) lines.set(rank, { uci: first, cp: scoreToCp(info.score) * mover, depth: info.depth ?? 0 })
-    })
-    const candidates: Candidate[] = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ uci: v.uci, cp: v.cp }))
-    const move = pickWeakMove(candidates, legal, s, rng) ?? res.bestMove
-    return { ...res, bestMove: move }
+  botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random): Promise<SearchResult> {
+    return chooseBotMove((f, o, cb) => this.search(f, o, cb), fen, elo, legal, rng)
   }
 
   /** Full-strength evaluation (for analysis and hints). Score is from White's point of view. */

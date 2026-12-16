@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Chess, type Color, type Move, type Square } from 'chess.js'
+import { EvalBar } from '../components/EvalBar'
 import { Board } from '../components/Board'
 import { ClockFace } from '../components/ClockFace'
 import { MoveList } from '../components/MoveList'
@@ -10,22 +11,26 @@ import {
 } from '../lib/chess/engine'
 import { EngineUnavailableError, StockfishClient } from '../lib/engine/stockfish'
 import { BotAvatar } from '../components/BotAvatar'
-import { BOTS, CATEGORY_INFO, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
+import { BOTS, CATEGORY_INFO, adaptiveBot, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
 import { humanDelayMs, MAX_BOT_ELO, MIN_BOT_ELO } from '../lib/bots/strength'
 import { reactionFor } from '../lib/bots/chat'
-import { crownsForAssists, readCrowns, recordWin } from '../lib/bots/crowns'
+import { crownsForAssists, ladderProgress, readCrowns, recordWin } from '../lib/bots/crowns'
+import { feedbackFor, type Feedback } from '../lib/bots/feedback'
+import { bookMove, repertoireFor } from '../lib/bots/openings'
+import { readAdaptive, recordAdaptive, resetAdaptive, type AdaptiveState } from '../lib/bots/adaptive'
 import { ANALYSIS_KEY } from '../lib/engine/analysis'
 import { openReview } from '../lib/review'
-import { uciToParts } from '../lib/engine/uci'
+import { uciToParts, type Score } from '../lib/engine/uci'
 import { playSound } from '../lib/sound'
 import { initialClock, type ClockState, type Side } from '../../shared/clock.ts'
 import { PRESETS, describeTimeControl, type TimeControl } from '../../shared/timeControl.ts'
 import { endBadges } from '../lib/chess/badges'
 
 type Phase = 'setup' | 'playing' | 'over'
-type Tab = BotCategory | 'engine'
+type Tab = BotCategory | 'engine' | 'adaptive'
 const TABS: { id: Tab; label: string }[] = [
   ...(Object.keys(CATEGORY_INFO) as BotCategory[]).map((id) => ({ id, label: CATEGORY_INFO[id].label })),
+  { id: 'adaptive', label: 'Coach' },
   { id: 'engine', label: 'Engine' },
 ]
 
@@ -62,6 +67,13 @@ export default function Computer() {
   const [hintsOn, setHintsOn] = useState(true)
   const [takebacksOn, setTakebacksOn] = useState(true)
   const [chatOn, setChatOn] = useState(true)
+  const [evalBarOn, setEvalBarOn] = useState(false)
+  const [feedbackOn, setFeedbackOn] = useState(false)
+  const [adaptive, setAdaptive] = useState<AdaptiveState>(() => readAdaptive())
+  const [evalScore, setEvalScore] = useState<Score | null>(null)
+  const [feedback, setFeedback] = useState<(Feedback & { san: string; best: string | null }) | null>(null)
+  const lastEval = useRef<{ score: Score; best: string | null } | null>(null)
+  const evalOnRef = useRef(false)
   const [assists, setAssists] = useState(0)
   const [hint, setHint] = useState<{ from: Square; to: Square } | null>(null)
   const [hinting, setHinting] = useState(false)
@@ -71,7 +83,7 @@ export default function Computer() {
   const assistsRef = useRef(0)
   const lastSayPly = useRef(-10)
   // The opponent: a named bot, or the plain engine at a chosen Elo. Frozen at game start so settings cannot change mid-game.
-  const chosen: Bot = useMemo(() => (tab === 'engine' ? engineBot(engineElo) : botById(botId) ?? BOTS[0]), [tab, engineElo, botId])
+  const chosen: Bot = useMemo(() => (tab === 'engine' ? engineBot(engineElo) : tab === 'adaptive' ? adaptiveBot(adaptive.elo) : botById(botId) ?? BOTS[0]), [tab, engineElo, botId, adaptive.elo])
   const [bot, setBot] = useState<Bot>(chosen)
   const botRef = useRef<Bot>(chosen)
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w')
@@ -90,6 +102,7 @@ export default function Computer() {
   const pendingMove = useRef<{ from: Square; to: Square; promotion?: PromotionPiece } | null>(null)
   const onMoveRef = useRef<(from: Square, to: Square, promotion?: PromotionPiece) => void>(() => undefined)
 
+  const ladder = useMemo(() => ladderProgress(BOTS, crowns), [crowns])
   const activeTc = timed ? tc : null
   const setPhaseBoth = (p: Phase) => { phaseRef.current = p; setPhase(p) }
 
@@ -103,7 +116,10 @@ export default function Computer() {
     const b = botRef.current
     const userWon = o.result !== 'draw' && (o.result === 'white') === (userColorRef.current === 'w')
     setBotSay(o.result === 'draw' ? b.draws : userWon ? b.loses : b.wins)
-    if (userWon) {
+    if (b.id === 'adaptive') {
+      setAdaptive(recordAdaptive(o.result === 'draw' ? 'draw' : userWon ? 'win' : 'loss', assistsRef.current))
+      setEarned(0)
+    } else if (userWon && b.id !== 'stockfish') {
       setEarned(recordWin(b.id, assistsRef.current))
       setCrowns(readCrowns())
     } else setEarned(0)
@@ -146,6 +162,21 @@ export default function Computer() {
     return end
   }, [moveMade, clockRef, finish])
 
+  /** Asks the engine (full strength, shallow) how the position stands; keeps the answer for the eval bar and move feedback. */
+  const evaluateNow = useCallback(async (token: number): Promise<{ score: Score; best: string | null } | null> => {
+    const engine = engineRef.current
+    if (!engine || !evalOnRef.current) return null
+    try {
+      const r = await engine.analyse(chessRef.current.fen(), 10)
+      if (token !== tokenRef.current || !r.score) return null
+      const out = { score: r.score, best: r.bestMove }
+      setEvalScore(r.score)
+      return out
+    } catch {
+      return null
+    }
+  }, [])
+
   const requestEngineMove = useCallback(async () => {
     const engine = engineRef.current
     const chess = chessRef.current
@@ -156,7 +187,14 @@ export default function Computer() {
       const startedAt = Date.now()
       const legal = chess.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
       const elo = botRef.current.elo
-      const res = await engine.botMove(chess.fen(), elo, legal)
+      // signature opening: from the standard start, the bot plays its book for a while
+      let res: { bestMove: string | null } | null = null
+      if (startFen === START_FEN) {
+        const san = bookMove(botRef.current, chess.turn(), chess.history(), Math.random)
+        const book = san ? chess.moves({ verbose: true }).find((m) => m.san === san) : undefined
+        if (book) res = { bestMove: book.from + book.to + (book.promotion ?? '') }
+      }
+      res ??= await engine.botMove(chess.fen(), elo, legal)
       // answer no faster than a person would (stronger bots are quicker); the wait is part of the bot's thinking time
       const wait = humanDelayMs(elo, Math.random) - (Date.now() - startedAt)
       if (wait > 0) await new Promise((r) => window.setTimeout(r, wait))
@@ -167,11 +205,12 @@ export default function Computer() {
       const mover = chess.turn()
       const m = tryMove(chess, p.from as Square, p.to as Square, p.promotion as PromotionPiece | undefined)
       if (!m) { setError('The engine returned an illegal move. Please restart the game.'); return }
-      afterMove(m, mover)
+      const end = afterMove(m, mover)
+      if (!end && evalOnRef.current) lastEval.current = await evaluateNow(token)
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
     }
-  }, [afterMove])
+  }, [afterMove, evaluateNow, startFen])
 
   // After a game starts (and the clock is reset), let the engine open if the player is Black.
   useEffect(() => {
@@ -201,8 +240,12 @@ export default function Computer() {
     userColorRef.current = color
     botRef.current = chosen
     setBot(chosen)
-    assistsRef.current = 0
-    setAssists(0); setHint(null); setEarned(0); lastSayPly.current = -10
+    // the eval bar and move feedback are help, so each one counts once toward the crown total
+    assistsRef.current = (evalBarOn ? 1 : 0) + (feedbackOn ? 1 : 0)
+    evalOnRef.current = evalBarOn || feedbackOn
+    lastEval.current = null
+    setEvalScore(null); setFeedback(null)
+    setAssists(assistsRef.current); setHint(null); setEarned(0); lastSayPly.current = -10
     setBotSay(chosen.hello)
     chessRef.current = new Chess(startFen)
     snapshots.current = [initialClock(activeTc?.baseSeconds ?? 0)]
@@ -210,6 +253,10 @@ export default function Computer() {
     setMoves([]); setViewIndex(0); setOutcome(null); setThinking(false); setShowResult(true)
     setPhaseBoth('playing')
     setStartToken((t) => t + 1)
+    if (evalOnRef.current) {
+      const t = tokenRef.current
+      void evaluateNow(t).then((e) => { if (t === tokenRef.current) lastEval.current = e })
+    }
   }
 
   const onMove = (from: Square, to: Square, promotion?: PromotionPiece) => {
@@ -224,7 +271,31 @@ export default function Computer() {
     const m = tryMove(chess, from, to, promotion)
     if (!m) return
     setHint(null)
-    if (!afterMove(m, mover) && phaseRef.current === 'playing') void requestEngineMove()
+    const before = lastEval.current
+    const uci = m.from + m.to + (m.promotion ?? '')
+    const sanBest = (() => {
+      if (!before?.best) return null
+      try {
+        const c = new Chess(m.before)
+        const p = uciToParts(before.best)
+        return c.move({ from: p.from, to: p.to, promotion: p.promotion })?.san ?? null
+      } catch { return null }
+    })()
+    const ended = afterMove(m, mover)
+    if (ended || phaseRef.current !== 'playing') return
+    void (async () => {
+      const token = tokenRef.current
+      if (evalOnRef.current) {
+        const after = await evaluateNow(token)
+        if (token !== tokenRef.current) return
+        if (after && before && feedbackOn) {
+          const fb = feedbackFor(before.score, after.score, mover, before.best === uci)
+          setFeedback({ ...fb, san: m.san, best: fb.label === 'best' ? null : sanBest })
+        }
+        lastEval.current = after
+      }
+      if (token === tokenRef.current && phaseRef.current === 'playing') void requestEngineMove()
+    })()
   }
 
   onMoveRef.current = onMove
@@ -242,7 +313,12 @@ export default function Computer() {
     const history = chess.history({ verbose: true })
     restore(snapshots.current[snapshots.current.length - 1] ?? initialClock(activeTc?.baseSeconds ?? 0), history.length >= 1 ? chess.turn() : null)
     setMoves(history); setViewIndex(history.length)
+    setFeedback(null)
     if (chess.turn() !== userColor) void requestEngineMove()
+    else if (evalOnRef.current) {
+      const t = ++tokenRef.current
+      void evaluateNow(t).then((e) => { if (t === tokenRef.current) lastEval.current = e })
+    }
   }
 
   const askHint = async () => {
@@ -299,7 +375,9 @@ export default function Computer() {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-8.5rem))))_minmax(0,22rem)] lg:justify-center">
       <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-8.5rem)))] space-y-2" aria-label="Game board">
         <ClockFace label={bot.name} avatar={<BotAvatar spec={bot.avatar} size={32} className="!rounded-lg" />} sub={`${bot.elo}${thinking ? ' · thinking…' : ''}`} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
-        <div className="relative">
+        <div className="flex gap-2">
+          {phase !== 'setup' && evalOnRef.current && evalBarOn && <EvalBar score={evalScore} flipped={userColor === 'b'} />}
+          <div className="relative min-w-0 flex-1">
           <Board fen={shownFen} orientation={userColor} movableColor={canPlay ? userColor : setupCanMove ? 'w' : null}
             lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null} checkSquare={checkSquare} hint={live ? hint : null} badges={badges} onMove={onMove} />
           {phase === 'over' && outcome && showResult && (
@@ -310,6 +388,7 @@ export default function Computer() {
                 <h2 className="mt-1 font-display text-3xl font-bold">{outcome.result === 'draw' ? 'Draw' : (outcome.result === 'white') === (userColor === 'w') ? 'You win' : 'You lose'}</h2>
                 <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">{describeOutcome(outcome).detail}</p>
                 {chatOn && botSay && <p className="mt-3 rounded-xl bg-ink-100 px-3 py-2 text-sm italic dark:bg-white/5">“{botSay}”</p>}
+                {bot.id === 'adaptive' && <p className="mt-3 text-sm font-semibold">Coach level for your next game: about {adaptive.elo}</p>}
                 {earned > 0 && (
                   <p className="mt-3 text-sm font-semibold">
                     <Crowns n={earned} className="mr-1 text-xl" /> {earned === 3 ? 'No help used: 3 crowns' : `${earned} crown${earned === 1 ? '' : 's'} (help used: ${assists})`}
@@ -325,6 +404,7 @@ export default function Computer() {
               </div>
             </div>
           )}
+          </div>
         </div>
         <ClockFace label="You" ms={activeTc ? clock[userColor] : null} active={phase === 'playing' && turn === userColor} low={clock[userColor] < 20_000} />
       </section>
@@ -343,6 +423,7 @@ export default function Computer() {
                 <p className="truncate font-display text-xl font-bold leading-tight">{chosen.name} <span className="font-sans text-base font-semibold text-ink-500 dark:text-ink-300">· {chosen.elo}</span></p>
                 <p className="text-xs font-semibold text-grass-600 dark:text-grass-400">{chosen.title}</p>
                 <p className="mt-1 text-xs text-ink-500 dark:text-ink-300">{chosen.bio}</p>
+                {repertoireFor(chosen) && chosen.elo >= 600 && <p className="mt-1 text-xs text-ink-400">Favourite openings: {repertoireFor(chosen)!.label}</p>}
               </div>
             </div>
             {chatOn && <p className="-mt-3 rounded-xl border border-ink-200/70 px-3 py-2 text-sm italic dark:border-white/10">“{chosen.hello}”</p>}
@@ -352,7 +433,13 @@ export default function Computer() {
                   <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${tab === t.id ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => { setTab(t.id); if (t.id !== 'engine' && botById(botId)?.category !== t.id) { const list = botsIn(t.id); setBotId(list[Math.floor(list.length / 2)].id) } }}>{t.label}</button>
                 ))}
               </div>
-              {tab === 'engine' ? (
+              {tab === 'adaptive' ? (
+                <div className="space-y-2 rounded-xl border border-ink-200/70 p-3 text-sm dark:border-white/10">
+                  <p>Right now the Coach plays at about <strong>{adaptive.elo}</strong>. Win and the next game is harder; lose and it eases off.</p>
+                  <p className="text-xs text-ink-400">{adaptive.games === 0 ? 'No games yet.' : `${adaptive.games} game${adaptive.games === 1 ? '' : 's'}: ${adaptive.wins} won, ${adaptive.losses} lost, ${adaptive.draws} drawn.`} Saved in this browser only.</p>
+                  {adaptive.games > 0 && <button className="btn-secondary btn-sm" onClick={() => { resetAdaptive(); setAdaptive(readAdaptive()) }}>Start the Coach over</button>}
+                </div>
+              ) : tab === 'engine' ? (
                 <div className="space-y-2">
                   <label className="label" htmlFor="engine-elo">Stockfish strength: <strong>{engineElo >= MAX_BOT_ELO ? 'Maximum' : engineElo}</strong></label>
                   <input id="engine-elo" type="range" className="w-full accent-grass-500" min={MIN_BOT_ELO} max={MAX_BOT_ELO} step={50} value={engineElo} onChange={(e) => setEngineElo(Number(e.target.value))} />
@@ -379,6 +466,13 @@ export default function Computer() {
                   </div>
                 </>
               )}
+              {tab !== 'engine' && tab !== 'adaptive' && ladder.next && (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-grass-500/10 px-3 py-2 text-xs">
+                  <span><strong>Bot ladder:</strong> {ladder.beaten} of {ladder.total} beaten. Next challenge: <strong>{ladder.next.name} ({ladder.next.elo})</strong></span>
+                  <button className="btn-secondary btn-sm shrink-0" onClick={() => { setTab(ladder.next!.category); setBotId(ladder.next!.id) }}>Select</button>
+                </div>
+              )}
+              {tab !== 'engine' && tab !== 'adaptive' && !ladder.next && <p className="mt-2 rounded-xl bg-gold-300/25 px-3 py-2 text-xs font-semibold">Ladder complete: you have beaten all {ladder.total} bots.</p>}
               <p className="mt-2 text-xs text-ink-400">Bot Elo is a target on this site's own scale, not an official rating. Games against bots are never rated.</p>
             </div>
             <div>
@@ -403,14 +497,14 @@ export default function Computer() {
             <fieldset>
               <legend className="label">Options</legend>
               <div className="space-y-1.5 text-sm">
-                {([['Hints', hintsOn, setHintsOn], ['Take backs', takebacksOn, setTakebacksOn], ['Bot chat', chatOn, setChatOn]] as const).map(([label, on, set]) => (
+                {([['Hints', hintsOn, setHintsOn], ['Take backs', takebacksOn, setTakebacksOn], ['Evaluation bar', evalBarOn, setEvalBarOn], ['Move feedback', feedbackOn, setFeedbackOn], ['Bot chat', chatOn, setChatOn]] as const).map(([label, on, set]) => (
                   <label key={label} className="flex cursor-pointer items-center justify-between rounded-lg px-1 py-1">
                     <span>{label}</span>
                     <input type="checkbox" className="h-4 w-4 accent-grass-500" checked={on} onChange={(e) => set(e.target.checked)} />
                   </label>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-ink-400">Win without help for 3 crowns ♛♛♛. Each hint or take back counts: 1–3 uses earns 2 crowns, 4 or more earns 1.</p>
+              <p className="mt-1 text-xs text-ink-400">Win without help for 3 crowns ♛♛♛. Each hint, take back, and each of the evaluation bar and move feedback counts as help: 1–3 uses earns 2 crowns, 4 or more earns 1. The Coach and Stockfish give no crowns.</p>
             </fieldset>
             {error && <p role="alert" className="text-sm font-medium text-red-500">{error}</p>}
             <p className="rounded-lg bg-gold-300/25 px-3 py-2 text-sm font-medium text-ink-800 dark:bg-gold-500/10 dark:text-gold-300">
@@ -430,8 +524,15 @@ export default function Computer() {
                     : <p className="text-xs text-ink-400">{bot.title}</p>}
                 </div>
               </div>
+              {feedbackOn && feedback && (
+                <p className="mt-2 text-xs" aria-live="polite" data-feedback>
+                  <span className={`rounded-md px-1.5 py-0.5 font-bold ${feedback.tone}`}>{feedback.text}</span>{' '}
+                  <span className="font-semibold">{feedback.san}</span>
+                  {feedback.best && <span className="text-ink-400"> · the engine preferred {feedback.best}</span>}
+                </p>
+              )}
               <p className="mt-2 text-xs text-ink-400">
-                Crowns if you win now: <Crowns n={crownsForAssists(assists)} /> {assists > 0 && `(help used: ${assists})`}
+                {bot.id === 'adaptive' || bot.id === 'stockfish' ? 'No crowns against this opponent.' : <>Crowns if you win now: <Crowns n={crownsForAssists(assists)} /> {assists > 0 && `(help used: ${assists})`}</>}
               </p>
             </div>
             <div className="card !p-3">

@@ -1,0 +1,60 @@
+name: Calibrate bot Elo
+
+# Manual only. Plays the bots against each other and against Stockfish (UCI_Elo anchors) with the real engine in Node,
+# fits an Elo for every bot and publishes calibration.md / calibration.json on the `ci-calibration` branch.
+on:
+  workflow_dispatch:
+    inputs:
+      games_per_pair:
+        description: Games per pairing (even numbers keep colours balanced)
+        default: '2'
+
+permissions:
+  contents: write
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Play shard ${{ matrix.shard }} of 6
+        run: npx vite-node scripts/calibrate/play.ts -- ${{ matrix.shard }} 6 ${{ inputs.games_per_pair }} 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.shard }}
+          path: results-${{ matrix.shard }}.json
+
+  fit:
+    needs: play
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - name: Fit and publish
+        run: |
+          npx vite-node scripts/calibrate/fit.ts -- results | tee /dev/stderr >> "$GITHUB_STEP_SUMMARY"
+          mkdir out && cp calibration.md calibration.json out/ && cp -r results out/raw
+          cd out
+          git init -q -b ci-calibration
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "calibration for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-calibration

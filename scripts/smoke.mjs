@@ -205,6 +205,73 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
   await page.close()
 }
 
+// Assistance + coach: with the evaluation bar and move feedback on, a bar appears and the player's move gets a label,
+// and the bot (Evander, who has a book) still answers. Then the adaptive Coach tab must start a game too.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/computer', { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
+    await page.getByRole('tab', { name: 'Master' }).click()
+    await page.getByRole('option', { name: /^Evander/ }).click()
+    await page.getByLabel('Evaluation bar').check()
+    await page.getByLabel('Move feedback').check()
+    const click = async (sq) => {
+      const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+      await page.waitForTimeout(150)
+    }
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForSelector('[data-eval-bar]', { timeout: 30000 })
+    await click('e2'); await click('e4')
+    await page.waitForSelector('[data-feedback]', { timeout: 60000 })
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
+      return b && !b.disabled
+    }, null, { timeout: 60000 })
+    const body = await page.evaluate(() => document.body.innerText)
+    if (!/Crowns if you win now/i.test(body) || !/help used: 2/i.test(body)) fail('computer (assists): expected the evaluation bar and feedback to count as help (2): ' + body.replace(/\s+/g, ' ').slice(0, 300))
+    else console.log('computer (eval bar + move feedback): ok')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('computer (assists): ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail('computer (assists): ' + e)
+  await page.close()
+}
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/computer', { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
+    await page.getByRole('tab', { name: 'Coach' }).click()
+    await page.waitForFunction(() => /plays at about 800/i.test(document.body.innerText), null, { timeout: 5000 })
+      .catch(() => fail('computer (Coach): expected the starting level 800'))
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForSelector('[data-square="e2"]')
+    const click = async (sq) => {
+      const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+      await page.waitForTimeout(150)
+    }
+    await click('e2'); await click('e4')
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
+      return b && !b.disabled
+    }, null, { timeout: 60000 })
+    console.log('computer (Coach): replied to 1.e4 ok')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('computer (Coach): ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail('computer (Coach): ' + e)
+  await page.close()
+}
+
 await browser.close()
 console.log(failures ? `\nSMOKE TEST FAILED (${failures} problems)` : '\nSMOKE TEST PASSED')
 process.exit(failures ? 1 : 0)

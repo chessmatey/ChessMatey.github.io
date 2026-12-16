@@ -48,3 +48,19 @@ describe('crowns and chat', () => {
     for (const b of BOTS) for (const e of ['check', 'capture', 'lost-piece'] as const) expect(reactionFor(b, e, () => 0).length).toBeGreaterThan(3)
   })
 })
+
+import { ladderProgress } from './crowns'
+import { adaptiveBot } from './roster'
+
+describe('bot ladder and adaptive coach', () => {
+  it('points at the weakest bot you have not beaten', () => {
+    const bots = [{ id: 'a', elo: 300 }, { id: 'b', elo: 500 }, { id: 'c', elo: 900 }]
+    expect(ladderProgress(bots, {})).toMatchObject({ beaten: 0, total: 3, next: { id: 'a' }, hardest: null })
+    expect(ladderProgress(bots, { a: 3, c: 1 })).toMatchObject({ beaten: 2, next: { id: 'b' }, hardest: { id: 'c' } })
+    expect(ladderProgress(bots, { a: 1, b: 2, c: 3 }).next).toBeNull()
+  })
+  it('the coach follows the Elo it is given', () => {
+    expect(adaptiveBot(1000).elo).toBe(1000)
+    expect(adaptiveBot(100).elo).toBe(250)
+  })
+})

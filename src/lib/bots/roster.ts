@@ -193,3 +193,22 @@ export function engineBot(rawElo: number): Bot {
     draws: 'Draw.',
   }
 }
+
+/** The adaptive coach: strength follows your results (see adaptive.ts). */
+export function adaptiveBot(rawElo: number): Bot {
+  const elo = clampElo(rawElo)
+  return {
+    id: 'adaptive',
+    name: 'Coach',
+    elo,
+    category: elo < 900 ? 'beginner' : elo < 1450 ? 'intermediate' : elo < 2150 ? 'advanced' : 'master',
+    title: 'Adapts to how you play',
+    mood: 'calm',
+    bio: 'Starts gentle. Win and the next game is harder, lose and it eases off, so you always get a game worth playing.',
+    avatar: A({ bg: '#b9d8c2', skin: 3, hair: 5, style: 2, glasses: 1, beard: 2, shirt: '#2f6f5e', mouth: 1 }),
+    hello: 'Let us find your level together.',
+    wins: 'Good game. We will adjust.',
+    loses: 'Nicely done. I will bring a little more next time.',
+    draws: 'Even match. That is exactly the idea.',
+  }
+}

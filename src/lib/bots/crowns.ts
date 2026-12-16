@@ -34,3 +34,15 @@ export function recordWin(botId: string, assists: number): number {
   } catch { /* storage unavailable: the win still counts for this game */ }
   return earned
 }
+
+/** The bot ladder: the roster in order of strength, with the first one not yet beaten as the next challenge. */
+export function ladderProgress<T extends { id: string; elo: number }>(bots: T[], crowns: Record<string, number>): { beaten: number; total: number; next: T | null; hardest: T | null } {
+  const ordered = [...bots].sort((a, b) => a.elo - b.elo)
+  const beatenList = ordered.filter((b) => (crowns[b.id] ?? 0) >= 1)
+  return {
+    beaten: beatenList.length,
+    total: ordered.length,
+    next: ordered.find((b) => !(crowns[b.id] >= 1)) ?? null,
+    hardest: beatenList.length ? beatenList[beatenList.length - 1] : null,
+  }
+}
