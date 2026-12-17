@@ -5,6 +5,8 @@
  * but none of its characters are copied.
  */
 import { clampElo, MAX_BOT_ELO, MIN_BOT_ELO } from './strength'
+import type { StyleId } from './style'
+import type { BotEvent } from './chat'
 
 export type BotCategory = 'beginner' | 'intermediate' | 'advanced' | 'master'
 export type BotMood = 'cheerful' | 'serious' | 'sly' | 'sleepy' | 'proud' | 'nervous' | 'calm'
@@ -45,6 +47,16 @@ export interface Bot {
   wins: string
   loses: string
   draws: string
+  /** how the bot plays (see style.ts) */
+  style: StyleId
+  /** id of its opening repertoire (see openings.ts); beginners do not use theirs */
+  book?: string
+  /** a short habit to look out for */
+  quirk: string
+  /** the bot never gives up a lost game */
+  stubborn?: boolean
+  /** its own reactions during a game; anything missing falls back to its mood's lines */
+  lines?: Partial<Record<BotEvent, string[]>>
 }
 
 export const SKIN = ['#f6d7bf', '#f1c9a5', '#e0ac82', '#c68863', '#a1664a', '#7a4a34', '#5a3425']
@@ -57,113 +69,218 @@ export const CATEGORY_INFO: Record<BotCategory, { label: string; blurb: string }
   master: { label: 'Master', blurb: 'Strong tournament-level opposition.' },
 }
 
-type Row = [elo: number, name: string, title: string, mood: BotMood, bio: string, av: Partial<AvatarSpec> & { bg: string }, hello: string, wins: string, loses: string, draws: string]
-
 function category(elo: number): BotCategory {
   return elo < 900 ? 'beginner' : elo < 1450 ? 'intermediate' : elo < 2150 ? 'advanced' : 'master'
 }
 
 const A = (p: Partial<AvatarSpec> & { bg: string }): AvatarSpec => ({ skin: 1, hair: 1, style: 1, glasses: 0, beard: 0, extra: 0, shirt: '#81b64c', mouth: 1, ...p })
 
-const ROWS: Row[] = [
+type Spec = Omit<Bot, 'id' | 'category' | 'avatar'> & { avatar: Partial<AvatarSpec> & { bg: string } }
+
+/**
+ * Sixteen bots, four per group. Each has a playing style (see style.ts), a signature opening book (see openings.ts), a quirk,
+ * and its own things to say. The names, faces and lines are original to chessmatey.
+ */
+const SPECS: Spec[] = [
   // ---- Beginner ----
-  [250, 'Pebble', 'Learned the rules this morning', 'nervous', 'Still checking which way the bishop goes. Cheerfully loses pieces and never minds.', { bg: '#9ec9e8', skin: 1, hair: 2, style: 7, shirt: '#f2a65a', mouth: 4 },
-    'Hi! Is the horse the one that jumps?', 'Wait, I won? Really?', 'Oh no… well done, you!', 'A draw? I think that is good?'],
-  [300, 'Dottie', 'Collects stickers, plays pawns', 'cheerful', 'Loves pushing pawns forward just to see what happens.', { bg: '#f7d27a', skin: 0, hair: 4, style: 7, shirt: '#e86f6f', mouth: 1 },
-    'Pawns first! Always pawns first.', 'Yay! More stickers for me!', 'You get a sticker for that one.', 'Nobody wins, everybody gets a sticker.'],
-  [350, 'Bumble', 'Moves fast, thinks later', 'cheerful', 'Plays the first move that comes to mind. Sometimes that is even a good one.', { bg: '#b7e0a5', skin: 3, hair: 0, style: 1, extra: 5, shirt: '#4f9bd9', mouth: 1 },
-    'Ready when you are! I already know my move.', 'Ha! That worked out.', 'Oops. Should have thought for a second.', 'Phew, that was close to a mess.'],
-  [400, 'Wobbles', 'Shaky hands, shaky openings', 'nervous', 'Knocks over pieces and defends by accident.', { bg: '#d8c3f0', skin: 2, hair: 1, style: 4, glasses: 1, shirt: '#9b7bd1', mouth: 4 },
-    'Sorry in advance for any dropped pieces.', 'Did I just… win?', 'I knew you would be good at this.', 'Maybe we both just got lucky.'],
-  [450, 'Tinker', 'Likes to build little traps', 'sly', 'Sets tiny traps. They only work on people who are not looking.', { bg: '#f5b78e', skin: 4, hair: 0, style: 2, glasses: 2, shirt: '#3d5a80', mouth: 2 },
-    'I made you a little surprise. Eventually.', 'The trap worked, mostly by accident!', 'My trap fell apart. Nicely played.', 'A draw. I will build a better trap next time.'],
-  [500, 'Nibbles', 'Always snacking, rarely castling', 'sleepy', 'Takes any piece offered. Sometimes forgets about its own king.', { bg: '#f2d4a0', skin: 2, hair: 2, style: 3, extra: 4, shirt: '#e0a43a', mouth: 1 },
-    'One second, I am just finishing my sandwich.', 'Nom nom. Checkmate.', 'You ate my king. Rude. Good game though.', 'Draw! Time for a snack.'],
-  [550, 'Mop', 'Cleans up loose pieces', 'calm', 'Tidy, careful and a bit slow. Hates leaving pieces undefended.', { bg: '#a8d5d1', skin: 5, hair: 0, style: 6, shirt: '#2f8f83', mouth: 3 },
-    'Let us keep the board tidy.', 'All wrapped up neatly.', 'You tidied me up. Well played.', 'Nice and even. A tidy draw.'],
-  [600, 'Clover', 'Lucky and knows it', 'cheerful', 'Stumbles into good moves and is never surprised by it.', { bg: '#b5e3a6', skin: 0, hair: 3, style: 3, shirt: '#3c9a54', mouth: 1 },
-    'Feeling lucky today!', 'Luck of the draw. Or the moves.', 'My luck ran out. Congratulations!', 'Half a lucky day.'],
-  [650, 'Fidget', 'Cannot sit still', 'nervous', 'Changes plans every move. Hard to predict, mostly because there is no plan.', { bg: '#f6c1d0', skin: 3, hair: 8, style: 5, shirt: '#d1527a', mouth: 4 },
-    'Okay okay okay, let us go, let us go!', 'I did it! Did you see that?', 'That was fast. You are good!', 'Draw. Rematch? Right now?'],
-  [700, 'Rusty', 'Dusting off an old set', 'sleepy', 'Used to play with grandpa. Remembers a few openings and little else.', { bg: '#d9c6a5', skin: 1, hair: 5, style: 2, beard: 1, shirt: '#8a6f4a', mouth: 3 },
-    'Haven\'t played in years. Be gentle.', 'The old tricks still work.', 'Grandpa would have been proud of you.', 'An old-fashioned draw.'],
-  [800, 'Sprocket', 'Machine-minded and methodical', 'serious', 'Thinks in tidy little plans. Mixes up tactics under pressure.', { bg: '#9fb7d6', skin: 4, hair: 0, style: 1, glasses: 2, shirt: '#44546a', mouth: 3 },
-    'Initiating game. Please make your move.', 'Plan complete. Result: win.', 'Error found. You win.', 'Result: draw. Recalculating.'],
-  [850, 'Gumdrop', 'Sweet with a sneaky streak', 'sly', 'Looks harmless, then grabs a free pawn the moment you blink.', { bg: '#f4b8c9', skin: 2, hair: 1, style: 4, shirt: '#7b5ea7', mouth: 2 },
-    'Want a candy? Do not take my pawns though.', 'Gotcha! Sweet.', 'You were too sharp for me.', 'Draw. I still want your pawn.'],
+  {
+    elo: 250, name: 'Pebble', title: 'Learned the rules this morning', mood: 'nervous', style: 'wanderer', book: 'systems',
+    bio: 'Still checking which way the bishop goes. Hops knights about, loses pieces cheerfully and never minds.',
+    quirk: 'Asks if every move is allowed.',
+    avatar: { bg: '#9ec9e8', skin: 1, hair: 2, style: 7, shirt: '#f2a65a', mouth: 4 },
+    hello: 'Hi! Is the horse the one that jumps?', wins: 'Wait, I won? Really?', loses: 'Oh no… well done, you!', draws: 'A draw? I think that is good?',
+    lines: {
+      check: ['Is this check? I think this is check!', 'Oh! Your king! Sorry!'],
+      capture: ['I took it! Was that allowed?', 'Oops, I ate your piece.'],
+      'lost-piece': ['Aww, bye little piece.', 'Hey! That one was mine!'],
+    },
+  },
+  {
+    elo: 400, name: 'Dottie', title: 'Collects stickers, plays pawns', mood: 'cheerful', style: 'pusher', book: 'open',
+    bio: 'Loves pushing pawns forward just to see what happens. Her army tends to arrive without its pieces.',
+    quirk: 'Pawns first, always.',
+    avatar: { bg: '#f7d27a', skin: 0, hair: 4, style: 7, shirt: '#e86f6f', mouth: 1 },
+    hello: 'Pawns first! Always pawns first.', wins: 'Yay! More stickers for me!', loses: 'You get a sticker for that one.', draws: 'Nobody wins, everybody gets a sticker.',
+    lines: {
+      check: ['Boop! Check!', 'Pawn power says check!'],
+      capture: ['Sticker time!', 'Got one!'],
+      'lost-piece': ['You get a sticker for that!', 'Hey, not my pawn!'],
+    },
+  },
+  {
+    elo: 600, name: 'Nibbles', title: 'Always snacking, rarely castling', mood: 'sleepy', style: 'grabber', book: 'open',
+    bio: 'Takes any piece that is offered, safe or not. Sometimes forgets about its own king.',
+    quirk: 'Cannot resist a free piece.',
+    avatar: { bg: '#f2d4a0', skin: 2, hair: 2, style: 3, extra: 4, shirt: '#e0a43a', mouth: 1 },
+    hello: 'One second, I am just finishing my sandwich.', wins: 'Nom nom. Checkmate.', loses: 'You ate my king. Rude. Good game though.', draws: 'Draw! Time for a snack.',
+    lines: {
+      check: ['Mm, check. Pass the crackers.', 'Check... I think. *yawn*'],
+      capture: ['Nom nom nom.', 'Free snack!'],
+      'lost-piece': ['My snack!', 'Rude. I was eating that.'],
+    },
+  },
+  {
+    elo: 800, name: 'Tinker', title: 'Likes to build little traps', mood: 'sly', style: 'trapper', book: 'open',
+    bio: 'Brings the queen out early and hopes you walk into something. It only works on people who are not looking.',
+    quirk: 'Queen out on move two, every time.',
+    avatar: { bg: '#f5b78e', skin: 4, hair: 0, style: 2, glasses: 2, extra: 5, shirt: '#3d5a80', mouth: 2 },
+    hello: 'I made you a little surprise. Eventually.', wins: 'The trap worked, mostly by accident!', loses: 'My trap fell apart. Nicely played.', draws: 'A draw. I will build a better trap next time.',
+    lines: {
+      check: ['Ding! The trap goes off.', 'Check, as planned. Kind of.'],
+      capture: ['Right into my trap.', 'Thanks for stepping on it.'],
+      'lost-piece': ['That was bait. Honest.', 'Hm, the trap needs more work.'],
+    },
+  },
   // ---- Intermediate ----
-  [1000, 'Idris', 'Club player, weekend regular', 'calm', 'Solid basics. Develops, castles, and waits for you to slip.', { bg: '#a9c7e8', skin: 5, hair: 0, style: 1, beard: 1, shirt: '#355c9a', mouth: 1 },
-    'Good luck. Let us see a proper game.', 'Good fight. I got there in the end.', 'Fair play. Nicely done.', 'A fair result.'],
-  [1050, 'Calla', 'Loves a bishop pair', 'cheerful', 'Keeps both bishops and a big smile.', { bg: '#f7d7a8', skin: 1, hair: 4, style: 3, shirt: '#c4562f', mouth: 1 },
-    'Bishops at the ready!', 'The bishops did it again.', 'You earned that one.', 'We shared the points.'],
-  [1100, 'Bram', 'Plays the same opening every time', 'proud', 'Knows one opening very well. Hopes you do not.', { bg: '#c9b7e0', skin: 2, hair: 1, style: 2, glasses: 1, shirt: '#5a4a8a', mouth: 3 },
-    'You know my opening. I know my opening.', 'As prepared.', 'Hm. That was not in my notes.', 'A draw by my preparation.'],
-  [1150, 'Odette', 'Quiet, patient, tricky endgames', 'calm', 'Trades pieces down and grinds out endgames.', { bg: '#bfe0d2', skin: 0, hair: 5, style: 5, glasses: 1, shirt: '#2b7a66', mouth: 3 },
-    'Take your time. I will.', 'Endgames are my favourite.', 'You were the better player today.', 'Equal in the end.'],
-  [1200, 'Soren', 'Attacks first, asks later', 'proud', 'Throws pieces at your king. Works about half the time.', { bg: '#f1b0a2', skin: 0, hair: 3, style: 6, shirt: '#b3342a', mouth: 2 },
-    'Brace yourself. I am coming for your king.', 'Attack wins games!', 'My attack ran out of steam.', 'A wild draw.'],
-  [1250, 'Tamsin', 'Counts material, rarely hangs pieces', 'serious', 'Careful with captures and checks every threat.', { bg: '#b5d3f2', skin: 3, hair: 0, style: 2, glasses: 2, shirt: '#2f5f98', mouth: 3 },
-    'Let us play carefully.', 'The material count told the story.', 'You out-calculated me.', 'The balance held.'],
-  [1300, 'Ravi', 'Rapid-fire tactician', 'sly', 'Loves forks and skewers. Will happily trade a pawn for a tactic.', { bg: '#f5cf8e', skin: 4, hair: 0, style: 4, shirt: '#d1822b', mouth: 2 },
-    'Watch your knights.', 'A fork wins again.', 'You spotted it. Impressive.', 'Honours even.'],
-  [1350, 'Linnea', 'Positional, loves open files', 'calm', 'Puts rooks on open files and squeezes slowly.', { bg: '#c7e6a0', skin: 0, hair: 3, style: 3, shirt: '#5a8f2f', mouth: 1 },
-    'The rooks will come in time.', 'A slow squeeze, as planned.', 'You broke the squeeze. Well played.', 'Balanced to the end.'],
-  [1400, 'Cormac', 'Coffee, clocks and counter-attack', 'proud', 'Defends patiently and hits back hard.', { bg: '#d6b99a', skin: 1, hair: 4, style: 2, beard: 2, shirt: '#6b4a2e', mouth: 2 },
-    'Let us find out who blinks first.', 'Counter-attack sealed it.', 'You hit harder than I expected.', 'A fair fight.'],
+  {
+    elo: 1000, name: 'Idris', title: 'Club player, weekend regular', mood: 'calm', style: 'turtle', book: 'solid',
+    bio: 'Solid basics. Develops, castles early, keeps every piece defended and waits for you to slip.',
+    quirk: 'Castles at the first chance.',
+    avatar: { bg: '#a9c7e8', skin: 5, hair: 0, style: 1, beard: 1, shirt: '#355c9a', mouth: 1 },
+    hello: 'Good luck. Let us see a proper game.', wins: 'Good fight. I got there in the end.', loses: 'Fair play. Nicely done.', draws: 'A fair result.',
+    lines: {
+      check: ['Check. Nothing personal.', 'A gentle check.'],
+      capture: ['Taken, safely.', 'I will take that, thank you.'],
+      'lost-piece': ['Fine. Still solid.', 'You earned that.'],
+    },
+  },
+  {
+    elo: 1200, name: 'Calla', title: 'Loves a bishop pair', mood: 'cheerful', style: 'bishops', book: 'open',
+    bio: 'Keeps both bishops and a big smile. Fianchettoes whenever it can.',
+    quirk: 'Will not trade her bishops without a fight.',
+    avatar: { bg: '#f7d7a8', skin: 1, hair: 4, style: 3, shirt: '#c4562f', mouth: 1 },
+    hello: 'Bishops at the ready!', wins: 'The bishops did it again.', loses: 'You earned that one.', draws: 'We shared the points.',
+    lines: {
+      check: ['Bishop says check!', 'Check, along the diagonal!'],
+      capture: ['The bishop strikes.', 'Mine, courtesy of the diagonal.'],
+      'lost-piece': ['Not my bishop!', 'A fair swap, I suppose.'],
+    },
+  },
+  {
+    elo: 1300, name: 'Soren', title: 'Attacks first, asks later', mood: 'proud', style: 'attacker', book: 'fighter', stubborn: true,
+    bio: 'Throws pieces at your king, checks whenever it can, and plays on to the very end even when it is lost.',
+    quirk: 'Never resigns.',
+    avatar: { bg: '#f1b0a2', skin: 0, hair: 3, style: 6, shirt: '#b3342a', mouth: 2 },
+    hello: 'Brace yourself. I am coming for your king.', wins: 'Attack wins games!', loses: 'My attack ran out of steam.', draws: 'A wild draw.',
+    lines: {
+      check: ['Check! The attack begins.', 'Your king runs out of time.'],
+      capture: ['Taken! Keep up.', 'Another piece for the attack.'],
+      'lost-piece': ['A small price for an attack.', 'Keep your piece. I will take your king.'],
+    },
+  },
+  {
+    elo: 1400, name: 'Odette', title: 'Quiet, patient, tricky endgames', mood: 'calm', style: 'trader', book: 'caro',
+    bio: 'Trades pieces down at every chance and grinds out the endgame.',
+    quirk: 'Offers every trade she can.',
+    avatar: { bg: '#bfe0d2', skin: 0, hair: 5, style: 5, glasses: 1, shirt: '#2b7a66', mouth: 3 },
+    hello: 'Take your time. I will.', wins: 'Endgames are my favourite.', loses: 'You were the better player today.', draws: 'Equal in the end.',
+    lines: {
+      check: ['A quiet check.', 'Check, and let us simplify.'],
+      capture: ['Let us trade down.', 'Fewer pieces, clearer thoughts.'],
+      'lost-piece': ['Equal trades suit me fine.', 'Fine. Fewer pieces now.'],
+    },
+  },
   // ---- Advanced ----
-  [1500, 'Ines', 'Fianchetto fan', 'calm', 'Long diagonals and flexible pawn structures.', { bg: '#b8d4ee', skin: 3, hair: 0, style: 3, glasses: 1, shirt: '#33689e', mouth: 1 },
-    'Welcome. Mind the long diagonal.', 'The long diagonal decided it.', 'Excellent game.', 'A hard-fought draw.'],
-  [1550, 'Teodor', 'Gambit enthusiast', 'sly', 'Will gladly give up a pawn for the initiative.', { bg: '#e0c0a8', skin: 1, hair: 4, style: 2, beard: 2, extra: 2, shirt: '#7a3b2e', mouth: 2 },
-    'I offer you a pawn. Do take it.', 'The gambit paid off.', 'The gambit failed. You defended well.', 'Not even the gambit tipped it.'],
-  [1600, 'Priya', 'Clean technique, no fuss', 'serious', 'Converts small advantages without drama.', { bg: '#c2e0d0', skin: 4, hair: 0, style: 5, shirt: '#2e7d62', mouth: 3 },
-    'Let us see how technical you are.', 'Technique wins.', 'Your technique was better today.', 'Neither side found more.'],
-  [1650, 'Alaric', 'Old-school attacker', 'proud', 'Open games, sacrifices, and long attacks.', { bg: '#d9c3b0', skin: 0, hair: 5, style: 2, beard: 1, extra: 3, shirt: '#58422e', mouth: 2 },
-    'Open lines and open hearts. En garde.', 'The attack landed.', 'You survived my attack. Respect.', 'A fine battle, undecided.'],
-  [1700, 'Noor', 'Prepares everything', 'serious', 'Knows many openings deeper than you would guess.', { bg: '#bcd7ee', skin: 3, hair: 0, style: 3, glasses: 2, shirt: '#294f7a', mouth: 3 },
-    'I have prepared for this.', 'Preparation pays.', 'You left my preparation. Well done.', 'We both knew our lines.'],
-  [1750, 'Gideon', 'Dry humour, dry endgames', 'sleepy', 'Trades everything off and wins the ending.', { bg: '#cfd2d6', skin: 2, hair: 5, style: 1, glasses: 1, beard: 1, shirt: '#59606b', mouth: 3 },
-    'I would like the queens off, please.', 'As the endgame always tells us.', 'Fine. You win. I am going for tea.', 'Draw. Predictable. Delightful.'],
-  [1800, 'Mirela', 'Dynamic and fearless', 'proud', 'Imbalances, initiative, and risk. Loves unclear positions.', { bg: '#f4b6a6', skin: 1, hair: 4, style: 3, shirt: '#c0392b', mouth: 2 },
-    'Let us make this complicated.', 'Chaos favours the prepared.', 'You navigated the chaos better.', 'Wild, balanced, drawn.'],
-  [1850, 'Haruto', 'Calm calculator', 'calm', 'Looks many moves ahead and rarely panics.', { bg: '#c6d8ee', skin: 1, hair: 0, style: 2, shirt: '#2b4c7e', mouth: 3 },
-    'A quiet game, I hope.', 'The calculation held.', 'A miscalculation on my part. Well played.', 'Everything cancelled out.'],
-  [1900, 'Beatrix', 'Pressure player', 'serious', 'Keeps asking questions with every move.', { bg: '#e0b8d4', skin: 0, hair: 8, style: 5, glasses: 1, shirt: '#7a2e6a', mouth: 3 },
-    'Every move should pose a question.', 'Pressure tells.', 'You answered every question.', 'The pressure was mutual.'],
-  [2000, 'Kwame', 'Sharp, fast, clock-aware', 'proud', 'A strong club player who plays fast and punishes hesitation.', { bg: '#f0d29a', skin: 6, hair: 0, style: 4, extra: 1, shirt: '#2b8a6a', mouth: 1 },
-    'Keep up the pace.', 'Time and tactics. Thanks for the game.', 'You were faster and sharper.', 'A tense draw.'],
-  [2050, 'Sunniva', 'Universal style', 'calm', 'No weaknesses, no favourite plan. Plays what the position asks.', { bg: '#b9dce8', skin: 0, hair: 3, style: 3, shirt: '#2d8aa8', mouth: 1 },
-    'Let us see what the position wants.', 'The position spoke clearly.', 'You listened to it better.', 'A balanced position stays balanced.'],
-  [2100, 'Lucian', 'Relentless and exact', 'serious', 'Rarely makes a loose move. Waits for yours.', { bg: '#cfc6e8', skin: 2, hair: 0, style: 2, glasses: 2, beard: 2, shirt: '#3b2f73', mouth: 3 },
-    'I will not make it easy.', 'Precision.', 'You found everything. Congratulations.', 'Exact play on both sides.'],
+  {
+    elo: 1600, name: 'Teodor', title: 'Gambit enthusiast', mood: 'sly', style: 'gambiteer', book: 'gambiteer', stubborn: true,
+    bio: 'Gladly gives up a pawn for the initiative: King\'s Gambit, Evans Gambit, anything that starts a fight.',
+    quirk: 'Offers a pawn on move two or three.',
+    avatar: { bg: '#e0c0a8', skin: 1, hair: 4, style: 2, beard: 2, extra: 2, shirt: '#7a3b2e', mouth: 2 },
+    hello: 'I offer you a pawn. Do take it.', wins: 'The gambit paid off.', loses: 'The gambit failed. You defended well.', draws: 'Not even the gambit tipped it.',
+    lines: {
+      check: ['Check! The gambit blossoms.', 'Check, and my pawn was well spent.'],
+      capture: ['I accept your reply.', 'Compensation, collected.'],
+      'lost-piece': ['That was the gambit.', 'Keep it. I have the initiative.'],
+    },
+  },
+  {
+    elo: 1800, name: 'Mirela', title: 'Dynamic and fearless', mood: 'proud', style: 'dynamic', book: 'fighter',
+    bio: 'Imbalances, initiative, and risk. Loves unclear positions and sharp Sicilians.',
+    quirk: 'Avoids quiet positions on purpose.',
+    avatar: { bg: '#f4b6a6', skin: 1, hair: 4, style: 3, shirt: '#c0392b', mouth: 2 },
+    hello: 'Let us make this complicated.', wins: 'Chaos favours the prepared.', loses: 'You navigated the chaos better.', draws: 'Wild, balanced, drawn.',
+    lines: {
+      check: ['Check! Let us make it messy.', 'Sharp, is it not?'],
+      capture: ['Tension released.', 'Taken, and the fight goes on.'],
+      'lost-piece': ['Good. Now it is complicated.', 'Chaos suits me.'],
+    },
+  },
+  {
+    elo: 1950, name: 'Gideon', title: 'Dry humour, dry endgames', mood: 'sleepy', style: 'trader', book: 'systems',
+    bio: 'Trades everything off, plays the London on repeat and wins the ending with a straight face.',
+    quirk: 'Asks for the queens to come off.',
+    avatar: { bg: '#cfd2d6', skin: 2, hair: 5, style: 1, glasses: 1, beard: 1, shirt: '#59606b', mouth: 3 },
+    hello: 'I would like the queens off, please.', wins: 'As the endgame always tells us.', loses: 'Fine. You win. I am going for tea.', draws: 'Draw. Predictable. Delightful.',
+    lines: {
+      check: ['Check. Then tea.', 'A check, to be polite.'],
+      capture: ['Queens next, please.', 'One step closer to the endgame.'],
+      'lost-piece': ['As you wish. Fewer pieces.', 'Trade accepted. How dull. Lovely.'],
+    },
+  },
+  {
+    elo: 2100, name: 'Sunniva', title: 'Universal style', mood: 'calm', style: 'balanced', book: 'positional',
+    bio: 'No weaknesses, no favourite plan. Plays what the position asks for and punishes anything loose.',
+    quirk: 'Impossible to predict because she has no habits.',
+    avatar: { bg: '#b9dce8', skin: 0, hair: 3, style: 3, shirt: '#2d8aa8', mouth: 1 },
+    hello: 'Let us see what the position wants.', wins: 'The position spoke clearly.', loses: 'You listened to it better.', draws: 'A balanced position stays balanced.',
+    lines: {
+      check: ['Check. The position asked for it.', 'A principled check.'],
+      capture: ['The position asked for that capture.', 'Taken.'],
+      'lost-piece': ['Reasonable.', 'That changes the structure. Interesting.'],
+    },
+  },
   // ---- Master ----
-  [2200, 'Evander', 'Tournament veteran', 'proud', 'Has seen your opening a thousand times.', { bg: '#d9c2a0', skin: 1, hair: 5, style: 2, beard: 1, glasses: 1, shirt: '#4a3a24', mouth: 3 },
-    'Shall we begin?', 'Experience counts.', 'A strong game. Thank you.', 'A sound draw.'],
-  [2250, 'Saskia', 'Positional squeeze', 'calm', 'Takes space slowly and suffocates counterplay.', { bg: '#bfe0e6', skin: 0, hair: 6, style: 5, shirt: '#2a7a8c', mouth: 3 },
-    'I will take my time. You will not like it.', 'The squeeze held.', 'You found the break. Well played.', 'No breakthrough for either of us.'],
-  [2300, 'Anselm', 'Endgame professor', 'serious', 'Turns tiny edges into wins. Fantastic technique.', { bg: '#cdd6e0', skin: 2, hair: 6, style: 1, glasses: 1, beard: 2, shirt: '#33415c', mouth: 3 },
-    'Material is a means. The endgame is the aim.', 'Textbook.', 'I will have to study that game.', 'The textbook says draw.'],
-  [2350, 'Rhea', 'Tactical monster', 'sly', 'Sees a combination before you have finished your move.', { bg: '#f2b8b8', skin: 5, hair: 0, style: 6, shirt: '#a3242a', mouth: 2 },
-    'Careful. Everything is hanging.', 'The combination was there all along.', 'Wow. You saw it first.', 'Neither of us blinked.'],
-  [2400, 'Kasimir', 'Hypermodern thinker', 'proud', 'Lets you take the centre, then breaks it apart.', { bg: '#c4cfe8', skin: 1, hair: 5, style: 2, glasses: 2, extra: 2, shirt: '#2b3a6e', mouth: 2 },
-    'Take the centre. I insist.', 'Your centre was a target.', 'Your centre was stronger than my plan.', 'A principled draw.'],
-  [2450, 'Isolde', 'Master of the initiative', 'serious', 'Combines deep preparation with cold calculation.', { bg: '#d4c6ea', skin: 0, hair: 0, style: 3, glasses: 1, shirt: '#4b2d7a', mouth: 3 },
-    'Good luck. You will need it.', 'The initiative never left me.', 'Outstanding play.', 'Even after all that.'],
+  {
+    elo: 2200, name: 'Evander', title: 'Tournament veteran', mood: 'proud', style: 'balanced', book: 'classical',
+    bio: 'Has seen your opening a thousand times. Ruy Lopez and Queen\'s Gambit, played by the book for as long as the book lasts.',
+    quirk: 'Plays the main line of everything.',
+    avatar: { bg: '#d9c2a0', skin: 1, hair: 5, style: 2, beard: 1, glasses: 1, extra: 3, shirt: '#4a3a24', mouth: 3 },
+    hello: 'Shall we begin?', wins: 'Experience counts.', loses: 'A strong game. Thank you.', draws: 'A sound draw.',
+    lines: {
+      check: ['Check. A classic.', 'Your king has seen this before.'],
+      capture: ['Experience.', 'Taken, as the books say.'],
+      'lost-piece': ['Hm. Noted.', 'You have been reading, I see.'],
+    },
+  },
+  {
+    elo: 2450, name: 'Rhea', title: 'Tactical monster', mood: 'sly', style: 'tactician', book: 'vienna', stubborn: true,
+    bio: 'Sees a combination before you have finished your move. Vienna Gambit, Bird\'s Opening and the Grünfeld.',
+    quirk: 'Would rather sacrifice than retreat.',
+    avatar: { bg: '#f2b8b8', skin: 5, hair: 0, style: 6, shirt: '#a3242a', mouth: 2 },
+    hello: 'Careful. Everything is hanging.', wins: 'The combination was there all along.', loses: 'Wow. You saw it first.', draws: 'Neither of us blinked.',
+    lines: {
+      check: ['Check, and that is only the start.', 'Everything is forcing.'],
+      capture: ['A capture with a point.', 'Sacrifice accepted. Calculated.'],
+      'lost-piece': ['That was a decoy.', 'You took it? Brave.'],
+    },
+  },
+  {
+    elo: 2700, name: 'Kasimir', title: 'Hypermodern thinker', mood: 'proud', style: 'hypermodern', book: 'hyper',
+    bio: 'Lets you take the centre, then breaks it apart from the wings. Pirc, King\'s Indian and the Trompowsky.',
+    quirk: 'Gives you the centre on purpose.',
+    avatar: { bg: '#c4cfe8', skin: 1, hair: 5, style: 2, glasses: 2, extra: 2, shirt: '#2b3a6e', mouth: 2 },
+    hello: 'Take the centre. I insist.', wins: 'Your centre was a target.', loses: 'Your centre was stronger than my plan.', draws: 'A principled draw.',
+    lines: {
+      check: ['Check from the wing.', 'A check from where you did not look.'],
+      capture: ['Your centre starts to crumble.', 'Taken, from the flank.'],
+      'lost-piece': ['Take what you like. The centre is yours.', 'Interesting. I wanted you to.'],
+    },
+  },
+  {
+    elo: 2950, name: 'Isolde', title: 'The final boss', mood: 'serious', style: 'balanced', book: 'positional',
+    bio: 'Deep preparation with cold calculation, at close to the strongest setting this site offers a named bot. She will not hand you anything.',
+    quirk: 'Never in a hurry, never wrong twice.',
+    avatar: { bg: '#d4c6ea', skin: 0, hair: 0, style: 3, glasses: 1, shirt: '#4b2d7a', mouth: 3 },
+    hello: 'Good luck. You will need it.', wins: 'The initiative never left me.', loses: 'Outstanding play.', draws: 'Even after all that.',
+    lines: {
+      check: ['Check.', 'Forced.'],
+      capture: ['Taken.', 'Calculated.'],
+      'lost-piece': ['Expected.', 'Within my calculation.'],
+    },
+  },
 ]
 
-export const BOTS: Bot[] = ROWS.map(([elo, name, title, mood, bio, av, hello, wins, loses, draws]) => ({
-  id: name.toLowerCase(),
-  name,
-  elo,
-  category: category(elo),
-  title,
-  mood,
-  bio,
-  avatar: A(av),
-  hello,
-  wins,
-  loses,
-  draws,
-}))
+export const BOTS: Bot[] = SPECS.map((p) => ({ ...p, id: p.name.toLowerCase(), category: category(p.elo), avatar: A(p.avatar) }))
 
 export function botById(id: string): Bot | undefined {
   return BOTS.find((b) => b.id === id)
@@ -191,6 +308,9 @@ export function engineBot(rawElo: number): Bot {
     wins: 'Checkmate.',
     loses: 'Well played.',
     draws: 'Draw.',
+    style: 'balanced',
+    quirk: 'Does not talk. Does not resign.',
+    stubborn: true,
   }
 }
 
@@ -210,5 +330,8 @@ export function adaptiveBot(rawElo: number): Bot {
     wins: 'Good game. We will adjust.',
     loses: 'Nicely done. I will bring a little more next time.',
     draws: 'Even match. That is exactly the idea.',
+    style: 'balanced',
+    quirk: 'Gets harder when you win and gentler when you lose.',
+    stubborn: true,
   }
 }

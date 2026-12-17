@@ -7,6 +7,7 @@
  */
 import { parseBestMove, parseInfo, scoreToCp, type InfoLine } from './uci'
 import { chooseBotMove, type SearchResult } from '../bots/play'
+import type { StyleId } from '../bots/style'
 
 export type { SearchResult }
 
@@ -118,8 +119,8 @@ export class StockfishClient {
    * The bot's move for a position at a target Elo (see bots/strength.ts for how the Elo is produced).
    * `legal` lists every legal move in UCI notation (used for the occasional careless move of the weakest bots).
    */
-  botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random): Promise<SearchResult> {
-    return chooseBotMove((f, o, cb) => this.search(f, o, cb), fen, elo, legal, rng)
+  botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random, style: StyleId = 'balanced'): Promise<SearchResult> {
+    return chooseBotMove((f, o, cb) => this.search(f, o, cb), fen, elo, legal, rng, style)
   }
 
   /** Full-strength evaluation (for analysis and hints). Score is from White's point of view. */

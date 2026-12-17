@@ -3,6 +3,7 @@ import { BOTS, CATEGORY_INFO, botById, botsIn, engineBot } from './roster'
 import { crownsForAssists } from './crowns'
 import { reactionFor } from './chat'
 import { MAX_BOT_ELO, MIN_BOT_ELO } from './strength'
+import { STYLES } from './style'
 
 describe('roster', () => {
   it('has unique ids, names and Elo values inside the supported range', () => {
@@ -18,10 +19,10 @@ describe('roster', () => {
   it('covers every category with several bots, weakest to strongest', () => {
     for (const cat of Object.keys(CATEGORY_INFO) as (keyof typeof CATEGORY_INFO)[]) {
       const list = botsIn(cat)
-      expect(list.length).toBeGreaterThanOrEqual(6)
+      expect(list.length).toBe(4)
       expect([...list].sort((a, b) => a.elo - b.elo)).toEqual(list)
     }
-    expect(BOTS.length).toBeGreaterThanOrEqual(36)
+    expect(BOTS.length).toBe(16)
   })
   it('gives every bot its own look', () => {
     const looks = new Set(BOTS.map((b) => JSON.stringify(b.avatar)))
@@ -44,8 +45,19 @@ describe('crowns and chat', () => {
     expect(crownsForAssists(3)).toBe(2)
     expect(crownsForAssists(4)).toBe(1)
   })
-  it('every mood has a line for every event', () => {
-    for (const b of BOTS) for (const e of ['check', 'capture', 'lost-piece'] as const) expect(reactionFor(b, e, () => 0).length).toBeGreaterThan(3)
+  it('every bot has a line for every event, and its own words for the common ones', () => {
+    for (const b of BOTS) {
+      for (const e of ['check', 'capture', 'lost-piece', 'queen-won', 'queen-lost', 'promotion'] as const) expect(reactionFor(b, e, () => 0).length, `${b.name} ${e}`).toBeGreaterThan(3)
+      for (const e of ['check', 'capture', 'lost-piece'] as const) expect(b.lines?.[e]?.length, `${b.name} ${e}`).toBeGreaterThanOrEqual(2)
+    }
+  })
+  it('gives every bot a style, a quirk and an opening book', () => {
+    for (const b of BOTS) {
+      expect(STYLES[b.style], b.name).toBeDefined()
+      expect(b.quirk.length, b.name).toBeGreaterThan(5)
+      expect(b.book, b.name).toBeTruthy()
+    }
+    expect(new Set(BOTS.map((b) => b.style)).size).toBeGreaterThanOrEqual(10)
   })
 })
 

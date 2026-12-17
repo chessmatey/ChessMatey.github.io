@@ -29,9 +29,42 @@ const LOST_PIECE: Record<BotMood, string[]> = {
   calm: ['That is fine.', 'I saw it coming.'],
 }
 
-export type BotEvent = 'check' | 'capture' | 'lost-piece'
+const QUEEN_WON: Record<BotMood, string[]> = {
+  cheerful: ['Ooh, a queen! Is that a prize?', 'Your queen! Thank you so much!'],
+  serious: ['Your queen is gone.', 'That should decide it.'],
+  sly: ['You really left the queen out for me.', 'Queens are heavy. I will carry it.'],
+  sleepy: ['Oh. Was that the queen? Nice.', 'A queen for lunch.'],
+  proud: ['The queen falls. As expected.', 'Your best piece, mine.'],
+  nervous: ['I took your queen?! Is that okay?!', 'Wow, your queen. Wow.'],
+  calm: ['A fair price for the queen.', 'I will look after it.'],
+}
+const QUEEN_LOST: Record<BotMood, string[]> = {
+  cheerful: ['Not my queen! Okay, okay.', 'Oh well, I have other pieces!'],
+  serious: ['That hurts.', 'A serious loss.'],
+  sly: ['Hm. Not quite what I planned.', 'Was that a trade? It did not feel like one.'],
+  sleepy: ['Hm. I liked the queen.', 'Ow. That was my favourite.'],
+  proud: ['A temporary setback.', 'Even without the queen, I am dangerous.'],
+  nervous: ['My queen! Oh no, no, no.', 'That was my queen!'],
+  calm: ['It happens.', 'The queen is gone, but the game is not.'],
+}
+const PROMOTION: Record<BotMood, string[]> = {
+  cheerful: ['A new queen! Hooray!', 'Look, my pawn grew up!'],
+  serious: ['Promotion.', 'The pawn becomes a queen.'],
+  sly: ['Another queen, hmm?', 'That pawn was never just a pawn.'],
+  sleepy: ['Oh, my pawn made it all the way.', 'Promoted. Nice.'],
+  proud: ['A queen. As planned.', 'That pawn did its duty.'],
+  nervous: ['It reached the end! What now?', 'I made a queen! Is that allowed?'],
+  calm: ['A patient pawn, rewarded.', 'Promotion.'],
+}
 
-export function reactionFor(bot: Bot, event: BotEvent, rng: () => number = Math.random): string {
-  const pool = (event === 'check' ? CHECK : event === 'capture' ? CAPTURE : LOST_PIECE)[bot.mood]
+export type BotEvent = 'check' | 'capture' | 'lost-piece' | 'queen-won' | 'queen-lost' | 'promotion'
+
+const MOOD_POOLS: Record<BotEvent, Record<BotMood, string[]>> = {
+  check: CHECK, capture: CAPTURE, 'lost-piece': LOST_PIECE, 'queen-won': QUEEN_WON, 'queen-lost': QUEEN_LOST, promotion: PROMOTION,
+}
+
+/** The bot's own line for this event if it has one, otherwise one that fits its mood. */
+export function reactionFor(bot: Pick<Bot, 'mood' | 'lines'>, event: BotEvent, rng: () => number = Math.random): string {
+  const pool = bot.lines?.[event]?.length ? bot.lines[event]! : MOOD_POOLS[event][bot.mood]
   return pool[Math.floor(rng() * pool.length)]
 }

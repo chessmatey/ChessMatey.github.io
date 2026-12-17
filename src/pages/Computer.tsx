@@ -14,13 +14,14 @@ import { BotAvatar } from '../components/BotAvatar'
 import { BOTS, CATEGORY_INFO, adaptiveBot, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
 import { humanDelayMs, MAX_BOT_ELO, MIN_BOT_ELO } from '../lib/bots/strength'
 import { reactionFor } from '../lib/bots/chat'
+import { STYLES } from '../lib/bots/style'
 import { crownsForAssists, ladderProgress, readCrowns, recordWin } from '../lib/bots/crowns'
 import { feedbackFor, type Feedback } from '../lib/bots/feedback'
 import { bookMove, repertoireFor } from '../lib/bots/openings'
 import { readAdaptive, recordAdaptive, resetAdaptive, type AdaptiveState } from '../lib/bots/adaptive'
 import { ANALYSIS_KEY } from '../lib/engine/analysis'
 import { openReview } from '../lib/review'
-import { uciToParts, type Score } from '../lib/engine/uci'
+import { scoreToCp, uciToParts, type Score } from '../lib/engine/uci'
 import { playSound } from '../lib/sound'
 import { initialClock, type ClockState, type Side } from '../../shared/clock.ts'
 import { PRESETS, describeTimeControl, type TimeControl } from '../../shared/timeControl.ts'
@@ -84,6 +85,8 @@ export default function Computer() {
   const [crowns, setCrowns] = useState<Record<string, number>>(() => readCrowns())
   const assistsRef = useRef(0)
   const lastSayPly = useRef(-10)
+  /** how many of the bot's own moves in a row it has judged its position hopeless (it may resign) */
+  const hopeless = useRef(0)
   // The opponent: a named bot, or the plain engine at a chosen Elo. Frozen at game start so settings cannot change mid-game.
   const chosen: Bot = useMemo(() => (tab === 'engine' ? engineBot(engineElo) : tab === 'adaptive' ? adaptiveBot(adaptive.elo) : botById(botId) ?? BOTS[0]), [tab, engineElo, botId, adaptive.elo])
   const [bot, setBot] = useState<Bot>(chosen)
@@ -155,8 +158,10 @@ export default function Computer() {
       // the bot comments now and then (not every move, never twice in a row)
       const ply = chess.history().length
       const botMoved = mover !== userColorRef.current
-      const event = botMoved ? (chess.inCheck() ? 'check' : m.isCapture() ? 'capture' : null) : (m.isCapture() ? 'lost-piece' : null)
-      if (event && ply - lastSayPly.current >= 4 && Math.random() < 0.6) {
+      const big = m.captured === 'q' ? (botMoved ? 'queen-won' : 'queen-lost') : botMoved && m.promotion ? 'promotion' : null
+      const event = big ?? (botMoved ? (chess.inCheck() ? 'check' : m.isCapture() ? 'capture' : null) : (m.isCapture() ? 'lost-piece' : null))
+      // a queen changing hands or a promotion always gets a remark; everything else only now and then
+      if (event && (big || (ply - lastSayPly.current >= 4 && Math.random() < 0.6))) {
         lastSayPly.current = ply
         setBotSay(reactionFor(botRef.current, event))
       }
@@ -197,18 +202,28 @@ export default function Computer() {
       const legal = chess.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
       const elo = botRef.current.elo
       // signature opening: from the standard start, the bot plays its book for a while
-      let res: { bestMove: string | null } | null = null
+      let res: { bestMove: string | null; score?: Score | null } | null = null
       if (startFen === START_FEN) {
         const san = bookMove(botRef.current, chess.turn(), chess.history(), Math.random)
         const book = san ? chess.moves({ verbose: true }).find((m) => m.san === san) : undefined
         if (book) res = { bestMove: book.from + book.to + (book.promotion ?? '') }
       }
-      res ??= await engine.botMove(chess.fen(), elo, legal)
+      res ??= await engine.botMove(chess.fen(), elo, legal, Math.random, botRef.current.style)
       // answer no faster than a person would (stronger bots are quicker); the wait is part of the bot's thinking time
       const wait = humanDelayMs(elo, Math.random) - (Date.now() - startedAt)
       if (wait > 0) await new Promise((r) => window.setTimeout(r, wait))
       if (token !== tokenRef.current || phaseRef.current !== 'playing') return
       setThinking(false)
+      // a bot that sees it is lost beyond hope gives up after a few moves, unless it is the stubborn kind (and never in the first 20 half-moves)
+      const b = botRef.current
+      if (res.score && !b.stubborn && elo >= 1000 && chess.history().length >= 20) {
+        const botCp = scoreToCp(res.score) * (chess.turn() === 'w' ? 1 : -1)
+        hopeless.current = botCp <= -900 ? hopeless.current + 1 : 0
+        if (hopeless.current >= 3) {
+          finish({ result: userColorRef.current === 'w' ? 'white' : 'black', reason: 'resignation' })
+          return
+        }
+      }
       if (!res.bestMove) return
       const p = uciToParts(res.bestMove)
       const mover = chess.turn()
@@ -219,7 +234,7 @@ export default function Computer() {
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
     }
-  }, [afterMove, refreshEval, startFen])
+  }, [afterMove, refreshEval, startFen, finish])
 
   // After a game starts (and the clock is reset), let the engine open if the player is Black.
   useEffect(() => {
@@ -254,7 +269,7 @@ export default function Computer() {
     evalOnRef.current = evalBarOn || feedbackOn
     lastEval.current = null; pendingEval.current = null
     setEvalScore(null); setFeedback(null)
-    setAssists(assistsRef.current); setHint(null); setEarned(0); lastSayPly.current = -10
+    setAssists(assistsRef.current); setHint(null); setEarned(0); lastSayPly.current = -10; hopeless.current = 0
     setBotSay(chosen.hello)
     chessRef.current = new Chess(startFen)
     snapshots.current = [initialClock(activeTc?.baseSeconds ?? 0)]
@@ -435,6 +450,11 @@ export default function Computer() {
                 <p className="truncate font-display text-xl font-bold leading-tight">{chosen.name} <span className="font-sans text-base font-semibold text-ink-500 dark:text-ink-300">· {chosen.elo}</span></p>
                 <p className="text-xs font-semibold text-grass-600 dark:text-grass-400">{chosen.title}</p>
                 <p className="mt-1 text-xs text-ink-500 dark:text-ink-300">{chosen.bio}</p>
+                {chosen.id !== 'stockfish' && chosen.id !== 'adaptive' && (
+                  <p className="mt-1 text-xs text-ink-400" data-bot-style>
+                    <strong className="text-ink-500 dark:text-ink-200">{STYLES[chosen.style].label}.</strong> {STYLES[chosen.style].blurb} Quirk: {chosen.quirk}
+                  </p>
+                )}
                 {repertoireFor(chosen) && chosen.elo >= 600 && <p className="mt-1 text-xs text-ink-400">Favourite openings: {repertoireFor(chosen)!.label}</p>}
               </div>
             </div>

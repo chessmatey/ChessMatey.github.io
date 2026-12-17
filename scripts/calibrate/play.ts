@@ -6,6 +6,7 @@ import { BOTS } from '../../src/lib/bots/roster'
 import { chooseBotMove } from '../../src/lib/bots/play'
 import { planPairs, type GameResult } from '../../src/lib/bots/calibration'
 import { strengthFor } from '../../src/lib/bots/strength'
+import type { StyleId } from '../../src/lib/bots/style'
 import { NodeEngine } from './engine'
 
 import { ANCHORS } from './anchors'
@@ -19,9 +20,9 @@ const OPENINGS = [
   'd4 d5 Nf3 Nf6', 'e4 e5 Nf3 Nf6', 'e4 d5 exd5 Qxd5', 'd4 f5 g3 Nf6', 'c4 c5 Nf3 Nf6', 'e4 e5 Bc4 Nf6', 'd4 Nf6 Nf3 e6', 'b3 e5 Bb2 Nc6',
 ].map((s) => s.split(' '))
 
-type Player = { id: string; elo: number; anchor: boolean }
+type Player = { id: string; elo: number; anchor: boolean; style?: StyleId }
 const players = new Map<string, Player>([
-  ...BOTS.map((b) => [b.id, { id: b.id, elo: b.elo, anchor: false }] as const),
+  ...BOTS.map((b) => [b.id, { id: b.id, elo: b.elo, anchor: false, style: b.style }] as const),
   ...ANCHORS.map((a) => [a.id, { id: a.id, elo: a.elo, anchor: true }] as const),
 ])
 
@@ -43,7 +44,7 @@ async function playGame(engine: NodeEngine, white: Player, black: Player, openin
       const s = strengthFor(p.elo)
       uci = (await engine.search(chess.fen(), { skill: 20, movetime: s.movetime, limitElo: s.uciElo })).bestMove
     } else {
-      uci = (await chooseBotMove(engine.search, chess.fen(), p.elo, legal)).bestMove
+      uci = (await chooseBotMove(engine.search, chess.fen(), p.elo, legal, Math.random, p.style)).bestMove
     }
     if (!uci) break
     const m = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
