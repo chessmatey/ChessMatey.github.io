@@ -25,7 +25,7 @@ async function playE4(page, click) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     await click('e5') // clears a half-made selection; does nothing otherwise
     await click('e2'); await click('e4')
-    const moved = await page.waitForFunction(() => /\be4\b/.test(document.body.innerText), null, { timeout: 25000 }).then(() => true, () => false) // moving a piece on the setup board also loads the engine, which can take a while
+    const moved = await page.waitForFunction(() => /\be4\b/.test(document.body.innerText), null, { timeout: 45000 }).then(() => true, () => false) // moving a piece on the setup board also loads the engine, which can take a while
     if (moved) return
   }
   throw new Error('the board never registered 1.e4 after 2 tries')
