@@ -18,6 +18,18 @@ const ignorable = (t) => /fonts\.(googleapis|gstatic)|ERR_(INTERNET_DISCONNECTED
 
 const browser = await chromium.launch()
 let failures = 0
+
+// Plays 1.e4 on the board. A click can land while the page is still re-rendering (right after switching bot), so it retries a few times,
+// and fails loudly if the board never registers the move.
+async function playE4(page, click) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await click('e5') // clears a half-made selection; does nothing otherwise
+    await click('e2'); await click('e4')
+    const moved = await page.waitForFunction(() => /\be4\b/.test(document.body.innerText), null, { timeout: 5000 }).then(() => true, () => false)
+    if (moved) return
+  }
+  throw new Error('the board never registered 1.e4 after 3 tries')
+}
 const fail = (msg) => { failures++; console.log('  FAIL ' + msg) }
 
 for (const dark of [false, true]) {
@@ -146,7 +158,7 @@ if (process.env.EXPECT_BACKEND) {
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
       await page.waitForTimeout(150)
     }
-    await click('e2'); await click('e4')
+    await playE4(page, click)
     // "Take back" is disabled while the engine is thinking and enabled again once it has answered.
     await page.waitForFunction(() => {
       const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
@@ -189,7 +201,7 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
       await page.waitForTimeout(150)
     }
-    await click('e2'); await click('e4')
+    await playE4(page, click)
     await page.waitForFunction(() => {
       const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
       return b && !b.disabled
@@ -222,7 +234,7 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     const click = async (sq) => { await page.locator(`[data-square="${sq}"]`).click({ timeout: 30000 }); await page.waitForTimeout(150) }
     await page.getByRole('button', { name: 'Start game' }).click()
     await page.waitForSelector('[data-eval-bar]', { timeout: 30000 })
-    await click('e2'); await click('e4')
+    await playE4(page, click)
     await page.waitForSelector('[data-feedback]', { timeout: 60000 })
     await page.waitForFunction(() => {
       const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
@@ -253,7 +265,7 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
       await page.waitForTimeout(150)
     }
-    await click('e2'); await click('e4')
+    await playE4(page, click)
     await page.waitForFunction(() => {
       const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
       return b && !b.disabled
