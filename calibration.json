@@ -1,0 +1,82 @@
+{
+ "pebble": {
+  "target": 250,
+  "measured": 206,
+  "games": 18
+ },
+ "dottie": {
+  "target": 400,
+  "measured": 298,
+  "games": 24
+ },
+ "nibbles": {
+  "target": 600,
+  "measured": 533,
+  "games": 30
+ },
+ "tinker": {
+  "target": 800,
+  "measured": 573,
+  "games": 30
+ },
+ "idris": {
+  "target": 1000,
+  "measured": 1025,
+  "games": 30
+ },
+ "calla": {
+  "target": 1200,
+  "measured": 1090,
+  "games": 30
+ },
+ "soren": {
+  "target": 1300,
+  "measured": 1237,
+  "games": 30
+ },
+ "odette": {
+  "target": 1400,
+  "measured": 1325,
+  "games": 36
+ },
+ "teodor": {
+  "target": 1600,
+  "measured": 1604,
+  "games": 36
+ },
+ "mirela": {
+  "target": 1800,
+  "measured": 1802,
+  "games": 36
+ },
+ "gideon": {
+  "target": 1950,
+  "measured": 1820,
+  "games": 36
+ },
+ "sunniva": {
+  "target": 2100,
+  "measured": 1986,
+  "games": 36
+ },
+ "evander": {
+  "target": 2200,
+  "measured": 2267,
+  "games": 36
+ },
+ "rhea": {
+  "target": 2450,
+  "measured": 2337,
+  "games": 36
+ },
+ "kasimir": {
+  "target": 2700,
+  "measured": 2500,
+  "games": 30
+ },
+ "isolde": {
+  "target": 2950,
+  "measured": 3023,
+  "games": 24
+ }
+}
