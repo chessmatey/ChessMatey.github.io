@@ -11,7 +11,7 @@ import {
 } from '../lib/chess/engine'
 import { EngineUnavailableError, StockfishClient } from '../lib/engine/stockfish'
 import { BotAvatar } from '../components/BotAvatar'
-import { BOTS, CATEGORY_INFO, adaptiveBot, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
+import { BOPPY, BOTS, CATEGORY_INFO, adaptiveBot, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
 import { humanDelayMs, MAX_BOT_ELO, MIN_BOT_ELO } from '../lib/bots/strength'
 import { reactionFor } from '../lib/bots/chat'
 import { STYLES } from '../lib/bots/style'
@@ -208,7 +208,16 @@ export default function Computer() {
         const book = san ? chess.moves({ verbose: true }).find((m) => m.san === san) : undefined
         if (book) res = { bestMove: book.from + book.to + (book.promotion ?? '') }
       }
-      res ??= await engine.botMove(chess.fen(), elo, legal, Math.random, botRef.current.style)
+      // Boppy Fisher thinks for several seconds, but never longer than his clock can afford
+      let thinkMs: number | undefined
+      if (botRef.current.engine === 'max') {
+        thinkMs = 6000
+        if (activeTc) {
+          const side = userColorRef.current === 'w' ? 'b' : 'w'
+          thinkMs = Math.min(thinkMs, Math.max(300, Math.round(clockRef.current[side] / 30 + activeTc.incrementSeconds * 800)))
+        }
+      }
+      res ??= await engine.botMove(chess.fen(), elo, legal, Math.random, botRef.current.style, thinkMs)
       // answer no faster than a person would (stronger bots are quicker); the wait is part of the bot's thinking time
       const wait = humanDelayMs(elo, Math.random) - (Date.now() - startedAt)
       if (wait > 0) await new Promise((r) => window.setTimeout(r, wait))
@@ -234,7 +243,7 @@ export default function Computer() {
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
     }
-  }, [afterMove, refreshEval, startFen, finish])
+  }, [afterMove, refreshEval, startFen, finish, activeTc, clockRef])
 
   // After a game starts (and the clock is reset), let the engine open if the player is Black.
   useEffect(() => {
@@ -252,7 +261,9 @@ export default function Computer() {
     setError(null)
     setLoadingEngine(true)
     try {
-      engineRef.current ??= await StockfishClient.create()
+      const variant = chosen.engine === 'max' ? 'max' : 'standard'
+      if (engineRef.current && engineRef.current.variant !== variant) { engineRef.current.terminate(); engineRef.current = null }
+      engineRef.current ??= await StockfishClient.create(variant)
     } catch (e) {
       setLoadingEngine(false)
       setError(e instanceof EngineUnavailableError ? e.message : `Could not start the engine: ${(e as Error).message}`)
@@ -496,6 +507,21 @@ export default function Computer() {
                       </button>
                     ))}
                   </div>
+                  {tab === 'master' && (
+                    <button
+                      role="option"
+                      aria-selected={botId === BOPPY.id}
+                      onClick={() => setBotId(BOPPY.id)}
+                      className={`relative mt-2 flex w-full items-center gap-3 rounded-xl border p-2 text-left transition ${botId === BOPPY.id ? 'border-gold-400 bg-gold-400/10 ring-1 ring-gold-400' : 'border-ink-200/70 hover:border-ink-300 dark:border-white/10 dark:hover:border-white/25'}`}
+                    >
+                      <BotAvatar spec={BOPPY.avatar} size={52} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold">{BOPPY.name} <span className="text-xs font-semibold text-gold-600 dark:text-gold-400">· {BOPPY.elo} · final boss</span></span>
+                        <span className="block text-xs text-ink-500 dark:text-ink-300">Stockfish 19, full strength. Downloads about 99 MB the first time.</span>
+                      </span>
+                      <Crowns n={crowns[BOPPY.id] ?? 0} className="absolute right-2 top-1 text-[11px] leading-none" />
+                    </button>
+                  )}
                 </>
               )}
               {tab !== 'engine' && tab !== 'adaptive' && ladder.next && (
@@ -542,7 +568,7 @@ export default function Computer() {
             <p className="rounded-lg bg-gold-300/25 px-3 py-2 text-sm font-medium text-ink-800 dark:bg-gold-500/10 dark:text-gold-300">
               {colorChoice === 'w' ? 'Just move a piece on the board to start, or press Start game.' : 'Press Start game to begin.'}
             </p>
-            <button className="btn-primary w-full" onClick={start} disabled={loadingEngine}>{loadingEngine ? <><span className="spinner" /> Loading engine…</> : 'Start game'}</button>
+            <button className="btn-primary w-full" onClick={start} disabled={loadingEngine}>{loadingEngine ? <><span className="spinner" /> {chosen.engine === 'max' ? 'Downloading Boppy’s engine (about 99 MB the first time)…' : 'Loading engine…'}</> : 'Start game'}</button>
           </div>
         ) : (
           <>

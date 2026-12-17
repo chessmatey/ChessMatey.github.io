@@ -1,6 +1,6 @@
 // chessmatey service worker: lets the site install as an app and keeps working offline for what needs no server
 // (play the computer, the chess clock, analysis). Nothing from Supabase or any other site is ever cached.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const STATIC = `chessmatey-static-${VERSION}`
 const PAGES = `chessmatey-pages-${VERSION}`
 
@@ -39,6 +39,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return // Supabase and other sites: always straight to the network
+  if (url.pathname.startsWith('/stockfish-max/')) return // the 99 MB maximum-strength engine is left to the browser's normal cache
   if (req.mode === 'navigate') {
     // pages: always try the network first so a new deploy shows up immediately; fall back to the app shell offline
     event.respondWith(networkFirst(req, PAGES, '/'))

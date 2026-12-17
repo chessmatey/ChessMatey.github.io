@@ -17,7 +17,7 @@ export interface SearchOptions { skill?: number; movetime?: number; depth?: numb
 export type SearchFn = (fen: string, options: SearchOptions, onLine?: (info: InfoLine) => void) => Promise<SearchResult>
 
 export async function chooseBotMove(
-  search: SearchFn, fen: string, elo: number, legal: string[], rng: () => number = Math.random, styleId: StyleId = 'balanced',
+  search: SearchFn, fen: string, elo: number, legal: string[], rng: () => number = Math.random, styleId: StyleId = 'balanced', thinkMs?: number,
 ): Promise<SearchResult> {
   const s = strengthFor(elo)
   const style = STYLES[styleId]
@@ -36,7 +36,7 @@ export async function chooseBotMove(
     // Strong bot: the engine picks at the bot's strength; the style chooses between its close alternatives (the engine reports several lines
     // when its strength is limited, and four are enough). The full-strength engine and balanced bots just play the engine's move.
     const styled = style.window > 0 && s.mode === 'uci'
-    const res = await search(fen, { skill: 20, movetime: s.movetime, limitElo: s.mode === 'uci' ? s.uciElo : undefined, multipv: styled ? 4 : undefined }, styled ? collect : undefined)
+    const res = await search(fen, { skill: 20, movetime: s.mode === 'full' ? thinkMs ?? s.movetime : s.movetime, limitElo: s.mode === 'uci' ? s.uciElo : undefined, multipv: styled ? 4 : undefined }, styled ? collect : undefined)
     if (!styled || !res.bestMove) return res
     const move = pickStyled(sorted(), res.bestMove, bonusesFor(fen, style), style, rng)
     return { ...res, bestMove: move }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BOTS, CATEGORY_INFO, botById, botsIn, engineBot } from './roster'
+import { BOPPY, BOTS, CATEGORY_INFO, botById, botsIn, engineBot } from './roster'
+import { repertoireFor } from './openings'
 import { crownsForAssists } from './crowns'
 import { reactionFor } from './chat'
-import { MAX_BOT_ELO, MIN_BOT_ELO } from './strength'
+import { MAX_BOT_ELO, MIN_BOT_ELO, strengthFor } from './strength'
 import { STYLES } from './style'
 
 describe('roster', () => {
@@ -35,6 +36,21 @@ describe('roster', () => {
     expect(engineBot(99999).elo).toBe(3200)
     expect(engineBot(3200).title).toBe('Full strength')
     expect(engineBot(1).elo).toBe(250)
+  })
+})
+
+describe('Boppy Fisher', () => {
+  it('is the strongest bot, runs on the maximum engine, has no book and stays out of the 16-bot ladder', () => {
+    expect(botById('boppy')).toBe(BOPPY)
+    expect(BOPPY.name).toBe('Boppy Fisher')
+    expect(BOPPY.elo).toBe(MAX_BOT_ELO)
+    expect(strengthFor(BOPPY.elo).mode).toBe('full')
+    expect(BOPPY.engine).toBe('max')
+    expect(BOPPY.stubborn).toBe(true)
+    expect(repertoireFor(BOPPY)).toBeNull()
+    expect(BOTS.some((b) => b.id === 'boppy')).toBe(false)
+    for (const b of BOTS) expect(b.elo).toBeLessThan(BOPPY.elo)
+    for (const e of ['check', 'capture', 'lost-piece', 'queen-won', 'queen-lost', 'promotion'] as const) expect(reactionFor(BOPPY, e, () => 0).length).toBeGreaterThan(3)
   })
 })
 

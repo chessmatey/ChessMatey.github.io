@@ -62,6 +62,14 @@ describe('chooseBotMove with a style', () => {
     }
     return { bestMove: 'e2e4', score: { cp: 40 }, pv: ['e2e4'], depth: 12 }
   }
+  it('a full-strength bot thinks for as long as it is told to, and a limited one ignores that', async () => {
+    const seen: (number | undefined)[] = []
+    const spy: SearchFn = async (_f, o) => { seen.push(o.movetime); return { bestMove: 'e2e4', score: { cp: 30 }, pv: ['e2e4'], depth: 20 } }
+    await chooseBotMove(spy, fen, 3200, legal, () => 0, 'balanced', 6000)
+    await chooseBotMove(spy, fen, 3200, legal, () => 0, 'balanced')
+    await chooseBotMove(spy, fen, 2200, legal, () => 0, 'balanced', 6000)
+    expect(seen).toEqual([6000, 3000, 900])
+  })
   it('a strong balanced bot plays the engine move', async () => {
     expect((await chooseBotMove(fake, fen, 2200, legal, () => 0, 'balanced')).bestMove).toBe('e2e4')
   })

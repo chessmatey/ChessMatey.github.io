@@ -279,6 +279,40 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
   await page.close()
 }
 
+// Boppy Fisher: Stockfish 19 with its full network (about 99 MB). Slow to load, so it gets a lot of patience; it must still answer 1.e4.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/computer', { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="e2"]', { timeout: 30000 })
+    await page.getByRole('tab', { name: 'Master' }).click()
+    await page.getByRole('option', { name: /^Boppy Fisher/ }).click()
+    await page.waitForFunction(() => document.body.innerText.includes('Boppy Fisher') && document.body.innerText.includes('3200'), null, { timeout: 5000 })
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForFunction(() => !/Downloading Boppy/i.test(document.body.innerText) && !!document.querySelector('[data-square="e2"]'), null, { timeout: 240000 })
+    const click = async (sq) => {
+      const b = await page.locator(`[data-square="${sq}"]`).boundingBox()
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+      await page.waitForTimeout(150)
+    }
+    await playE4(page, click)
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Take back')
+      return b && !b.disabled
+    }, null, { timeout: 120000 })
+    const body = await page.evaluate(() => document.body.innerText)
+    if (/engine files are missing|not part of this build|could not start|did not respond|illegal move/i.test(body)) fail('boppy: engine error: ' + body.replace(/\s+/g, ' ').slice(0, 300))
+    else console.log('boppy: Stockfish 19 (maximum) replied to 1.e4 ok')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('boppy: ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail('boppy: ' + e)
+  await page.close()
+}
+
 // Installable app: manifest, icons and the service worker (offline reload of the app shell).
 {
   const before = failures

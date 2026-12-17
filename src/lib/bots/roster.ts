@@ -55,6 +55,8 @@ export interface Bot {
   quirk: string
   /** the bot never gives up a lost game */
   stubborn?: boolean
+  /** 'max' = Stockfish 19 with its full network (see engine/stockfish.ts); everything else uses the standard engine */
+  engine?: 'standard' | 'max'
   /** its own reactions during a game; anything missing falls back to its mood's lines */
   lines?: Partial<Record<BotEvent, string[]>>
 }
@@ -282,8 +284,37 @@ const SPECS: Spec[] = [
 
 export const BOTS: Bot[] = SPECS.map((p) => ({ ...p, id: p.name.toLowerCase(), category: category(p.elo), avatar: A(p.avatar) }))
 
+/**
+ * Boppy Fisher: the strongest opponent the site can offer. Stockfish 19 at full strength with its biggest network, thinking for several
+ * seconds a move, with no opening book (the engine needs none). His 3200 is the top of this site's scale (unrestricted), not a measured
+ * rating, and he is not part of the 16-bot ladder or of the calibration.
+ */
+export const BOPPY: Bot = {
+  id: 'boppy',
+  name: 'Boppy Fisher',
+  elo: MAX_BOT_ELO,
+  category: 'master',
+  title: 'Final boss: Stockfish 19, full strength',
+  mood: 'calm',
+  bio: 'The strongest opponent chessmatey can run: Stockfish 19 with its full neural network, thinking for several seconds a move. No opening book, no mercy, and no resigning. Nobody beats him by accident.',
+  avatar: A({ bg: '#8fd0cf', skin: 2, hair: 6, style: 2, beard: 1, extra: 5, shirt: '#1f4e79', mouth: 2 }),
+  hello: 'Nice day for it. Let me just bait the hook.',
+  wins: 'Caught! Better luck next time.',
+  loses: 'Impossible. The one that got away is me.',
+  draws: 'A draw? I will throw this one back.',
+  style: 'balanced',
+  quirk: 'Needs a one-off download of about 99 MB the first time you play him.',
+  stubborn: true,
+  engine: 'max',
+  lines: {
+    check: ['Check. Something is biting.', 'Reel it in: check.'],
+    capture: ['Hook, line and sinker.', 'Caught one.'],
+    'lost-piece': ['A nibble. Nothing more.', 'You got a bite, I see.'],
+  },
+}
+
 export function botById(id: string): Bot | undefined {
-  return BOTS.find((b) => b.id === id)
+  return id === BOPPY.id ? BOPPY : BOTS.find((b) => b.id === id)
 }
 
 export function botsIn(cat: BotCategory): Bot[] {

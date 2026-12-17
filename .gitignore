@@ -9,4 +9,5 @@ dist
 .supabase
 coverage
 public/stockfish/
+public/stockfish-max/
 !.env.production

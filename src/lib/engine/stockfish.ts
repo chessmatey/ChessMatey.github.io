@@ -17,13 +17,18 @@ interface Manifest {
 
 export class EngineUnavailableError extends Error {}
 
+/** 'standard' is the small engine used everywhere; 'max' is Stockfish 19 with its full network (about 99 MB), used only by Boppy Fisher. */
+export type EngineVariant = 'standard' | 'max'
+
 export class StockfishClient {
   private worker: Worker
   private listener: ((line: string) => void) | null = null
   private chain: Promise<unknown> = Promise.resolve()
   private terminated = false
+  readonly variant: EngineVariant = 'standard'
 
-  private constructor(worker: Worker) {
+  private constructor(worker: Worker, variant: EngineVariant) {
+    this.variant = variant
     this.worker = worker
     worker.onmessage = (e: MessageEvent) => {
       const line = typeof e.data === 'string' ? e.data : String((e.data as { data?: string })?.data ?? '')
@@ -31,21 +36,26 @@ export class StockfishClient {
     }
   }
 
-  static async create(): Promise<StockfishClient> {
+  static async create(variant: EngineVariant = 'standard'): Promise<StockfishClient> {
     let manifest: Manifest
+    const dir = variant === 'max' ? '/stockfish-max' : '/stockfish'
     try {
-      const res = await fetch('/stockfish/engine.json', { cache: 'no-cache' })
+      const res = await fetch(`${dir}/engine.json`, { cache: 'no-cache' })
       if (!res.ok) throw new Error(String(res.status))
       manifest = (await res.json()) as Manifest
     } catch {
       throw new EngineUnavailableError(
-        'The Stockfish engine files are missing. Run "npm install" (it copies them into public/stockfish) and reload.',
+        variant === 'max'
+          ? 'The maximum-strength engine is not part of this build. Pick another bot.'
+          : 'The Stockfish engine files are missing. Run "npm install" (it copies them into public/stockfish) and reload.',
       )
     }
-    const client = new StockfishClient(new Worker(`/stockfish/${manifest.script}`))
-    await client.waitFor('uci', 'uciok', 15000)
+    const client = new StockfishClient(new Worker(`${dir}/${manifest.script}`), variant)
+    // the 99 MB engine has to be downloaded and compiled first, which can take a while on a slow connection
+    const patience = variant === 'max' ? 240000 : 15000
+    await client.waitFor('uci', 'uciok', patience)
     client.send('setoption name Hash value 32')
-    await client.waitFor('isready', 'readyok', 15000)
+    await client.waitFor('isready', 'readyok', patience)
     return client
   }
 
@@ -119,8 +129,8 @@ export class StockfishClient {
    * The bot's move for a position at a target Elo (see bots/strength.ts for how the Elo is produced).
    * `legal` lists every legal move in UCI notation (used for the occasional careless move of the weakest bots).
    */
-  botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random, style: StyleId = 'balanced'): Promise<SearchResult> {
-    return chooseBotMove((f, o, cb) => this.search(f, o, cb), fen, elo, legal, rng, style)
+  botMove(fen: string, elo: number, legal: string[], rng: () => number = Math.random, style: StyleId = 'balanced', thinkMs?: number): Promise<SearchResult> {
+    return chooseBotMove((f, o, cb) => this.search(f, o, cb), fen, elo, legal, rng, style, thinkMs)
   }
 
   /** Full-strength evaluation (for analysis and hints). Score is from White's point of view. */

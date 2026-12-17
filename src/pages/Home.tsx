@@ -106,7 +106,7 @@ function Empty({ title, children }: { title: string; children?: ReactNode }) {
 
 const FEATURES: { to: string; icon: IconName; title: string; text: string }[] = [
   { to: '/online', icon: 'play', title: 'Play online', text: 'Bullet to classical with a real clock. Results and Elo changes are decided by the server, never your browser.' },
-  { to: '/computer', icon: 'cpu', title: 'Play the computer', text: '16 bots with their own faces, playing styles and favourite openings, from Elo 250 to 2950, plus an adaptive Coach and Stockfish at any strength. Runs privately in your browser.' },
+  { to: '/computer', icon: 'cpu', title: 'Play the computer', text: '16 bots with their own faces, playing styles and favourite openings, from Elo 250 to 2950, plus the final boss Boppy Fisher (Stockfish 19 at full strength), an adaptive Coach and Stockfish at any strength. Runs privately in your browser.' },
   { to: '/puzzles', icon: 'bulb', title: 'Train with puzzles', text: 'Thousands of verified puzzles with their own Elo, themes, hints and a new daily challenge.' },
   { to: '/learn', icon: 'book', title: 'Learn the game', text: 'Step-by-step lessons from how the pieces move to checkmate patterns and endgames.' },
   { to: '/analysis', icon: 'search', title: 'Analyse your games', text: 'Review any game with the engine: best moves and evaluations straight from Stockfish, nothing invented.' },

@@ -161,7 +161,7 @@ const BY_MOOD: Record<BotMood, string> = {
 export const REPERTOIRES = R
 
 export function repertoireFor(bot: Pick<Bot, 'id' | 'mood'> & { book?: string }): Repertoire | null {
-  if (bot.id === 'stockfish' || bot.id === 'adaptive') return null
+  if (bot.id === 'stockfish' || bot.id === 'adaptive' || bot.id === 'boppy') return null
   return R.find((r) => r.id === (bot.book ?? BY_MOOD[bot.mood])) ?? null
 }
 
