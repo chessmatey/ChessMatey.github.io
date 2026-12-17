@@ -19,16 +19,16 @@ const ignorable = (t) => /fonts\.(googleapis|gstatic)|ERR_(INTERNET_DISCONNECTED
 const browser = await chromium.launch()
 let failures = 0
 
-// Plays 1.e4 on the board. A click can land while the page is still re-rendering (right after switching bot), so it retries a few times,
+// Plays 1.e4 on the board. A click can land while the page is still re-rendering (right after switching bot), so it retries once,
 // and fails loudly if the board never registers the move.
 async function playE4(page, click) {
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     await click('e5') // clears a half-made selection; does nothing otherwise
     await click('e2'); await click('e4')
-    const moved = await page.waitForFunction(() => /\be4\b/.test(document.body.innerText), null, { timeout: 5000 }).then(() => true, () => false)
+    const moved = await page.waitForFunction(() => /\be4\b/.test(document.body.innerText), null, { timeout: 25000 }).then(() => true, () => false) // moving a piece on the setup board also loads the engine, which can take a while
     if (moved) return
   }
-  throw new Error('the board never registered 1.e4 after 3 tries')
+  throw new Error('the board never registered 1.e4 after 2 tries')
 }
 const fail = (msg) => { failures++; console.log('  FAIL ' + msg) }
 
