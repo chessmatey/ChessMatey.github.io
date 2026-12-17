@@ -30,6 +30,8 @@ export interface AvatarSpec {
   mouth: number
   /** draw a robot instead of a person (the plain engine) */
   robot?: boolean
+  /** wild hair, bulging bloodshot eyes and a manic grin (Boppy Fisher) */
+  crazed?: boolean
 }
 
 export interface Bot {
@@ -297,7 +299,7 @@ export const BOPPY: Bot = {
   title: 'Final boss: Stockfish 19, full strength',
   mood: 'calm',
   bio: 'The strongest opponent chessmatey can run: Stockfish 19 with its full neural network, thinking for several seconds a move. No opening book, no mercy, and no resigning. Nobody beats him by accident.',
-  avatar: A({ bg: '#8fd0cf', skin: 2, hair: 6, style: 2, beard: 1, extra: 5, shirt: '#1f4e79', mouth: 2 }),
+  avatar: A({ bg: '#6fb7b6', skin: 1, hair: 6, style: 2, beard: 1, extra: 5, shirt: '#1f4e79', mouth: 2, crazed: true }),
   hello: 'Sit down. This will not take long.',
   wins: 'That was never in doubt.',
   loses: 'Enjoy it. You will not get another.',

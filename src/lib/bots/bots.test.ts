@@ -46,6 +46,7 @@ describe('Boppy Fisher', () => {
     expect(BOPPY.elo).toBe(MAX_BOT_ELO)
     expect(strengthFor(BOPPY.elo).mode).toBe('full')
     expect(BOPPY.engine).toBe('max')
+    expect(BOPPY.avatar.crazed).toBe(true)
     expect(BOPPY.stubborn).toBe(true)
     expect(repertoireFor(BOPPY)).toBeNull()
     expect(BOTS.some((b) => b.id === 'boppy')).toBe(false)
