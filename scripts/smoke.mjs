@@ -28,7 +28,8 @@ async function playE4(page, click) {
     const moved = await page.waitForFunction(() => /\be4\b/.test(document.body.innerText), null, { timeout: 45000 }).then(() => true, () => false) // moving a piece on the setup board also loads the engine, which can take a while
     if (moved) return
   }
-  throw new Error('the board never registered 1.e4 after 2 tries')
+  const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+  throw new Error(`the board never registered 1.e4 after 2 tries (loading=${/Loading engine|Downloading/i.test(body)}, noMovesYet=${/No moves yet/i.test(body)}, engineError=${/did not respond|could not start|missing/i.test(body)}) end of page: ${body.replace(/\s+/g, ' ').slice(-300)}`)
 }
 const fail = (msg) => { failures++; console.log('  FAIL ' + msg) }
 

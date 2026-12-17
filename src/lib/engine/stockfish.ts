@@ -53,9 +53,9 @@ export class StockfishClient {
     const client = new StockfishClient(new Worker(`${dir}/${manifest.script}`), variant)
     // the 99 MB engine has to be downloaded and compiled first, which can take a while on a slow connection
     const patience = variant === 'max' ? 240000 : 15000
-    await client.waitFor('uci', 'uciok', patience)
+    await client.waitFor('uci', 'uciok', patience, 1500)
     client.send('setoption name Hash value 32')
-    await client.waitFor('isready', 'readyok', patience)
+    await client.waitFor('isready', 'readyok', patience, 1500)
     return client
   }
 
@@ -63,20 +63,29 @@ export class StockfishClient {
     if (!this.terminated) this.worker.postMessage(cmd)
   }
 
-  private waitFor(cmd: string, expected: string, timeoutMs: number): Promise<void> {
+  /**
+   * Sends a command and waits for the reply line. With `resendMs` the command is sent again at that interval until the reply arrives:
+   * the engine's worker can still be starting up (compiling its WebAssembly) when the first command is posted, and a command that
+   * arrives that early is not always answered. Repeating "uci" or "isready" is harmless.
+   */
+  private waitFor(cmd: string, expected: string, timeoutMs: number, resendMs?: number): Promise<void> {
     return new Promise((resolve, reject) => {
+      let again: number | undefined
+      const done = () => { window.clearTimeout(timer); if (again !== undefined) window.clearInterval(again) }
       const timer = window.setTimeout(() => {
+        done()
         this.listener = null
         reject(new EngineUnavailableError('The engine did not respond.'))
       }, timeoutMs)
       this.listener = (line) => {
         if (line === expected) {
-          window.clearTimeout(timer)
+          done()
           this.listener = null
           resolve()
         }
       }
       this.send(cmd)
+      if (resendMs) again = window.setInterval(() => this.send(cmd), resendMs)
     })
   }
 
