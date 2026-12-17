@@ -41,6 +41,10 @@ describe('pickStyled', () => {
   it('never strays further than its window, even for a huge bonus', () => {
     expect(pickStyled(cands, 'a2a3', bonuses, STYLES.attacker, () => 0)).not.toBe('g1f3')
   })
+  it('never picks a move better than the engine choice, so a style cannot make a bot stronger than its Elo', () => {
+    const better = [{ uci: 'a2a3', cp: 50 }, { uci: 'e2e4', cp: 160 }, { uci: 'b2b4', cp: 45 }]
+    expect(pickStyled(better, 'a2a3', new Map([['e2e4', 100]]), STYLES.attacker, () => 0)).toBe('a2a3')
+  })
   it('keeps the engine move for balanced bots, when the engine move is unknown, and when mate is on the board', () => {
     expect(pickStyled(cands, 'a2a3', bonuses, STYLES.balanced, () => 0)).toBe('a2a3')
     expect(pickStyled(cands, 'h2h3', bonuses, STYLES.attacker, () => 0)).toBe('h2h3')

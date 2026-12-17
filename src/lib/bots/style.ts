@@ -98,11 +98,15 @@ export function bonusesFor(fen: string, style: Style): Map<string, number> {
   return out
 }
 
+/** how much better than the engine's own choice a style may pick (centipawns): none to speak of, so styles never add strength */
+export const MAX_UPGRADE = 10
+
 export interface StyledCandidate { uci: string; cp: number }
 
 /**
  * Strong bots: the engine has already chosen its move at the bot's strength (`engineMove`). Among the engine's top lines that are no
- * more than `style.window` centipawns worse than that choice, the style's favourite wins. Mate scores are never given up.
+ * more than `style.window` centipawns worse than that choice, the style's favourite wins. A style may never pick a move better than the
+ * engine's own choice (beyond a rounding margin): that would make the bot play stronger than its Elo. Mate scores are never given up.
  */
 export function pickStyled(candidates: StyledCandidate[], engineMove: string, bonuses: Map<string, number>, style: Style, rng: () => number): string {
   const chosen = candidates.find((c) => c.uci === engineMove)
@@ -110,7 +114,7 @@ export function pickStyled(candidates: StyledCandidate[], engineMove: string, bo
   let best = engineMove
   let bestScore = -Infinity
   for (const c of candidates) {
-    if (c.cp < chosen.cp - style.window) continue
+    if (c.cp < chosen.cp - style.window || c.cp > chosen.cp + MAX_UPGRADE) continue
     if (Math.abs(c.cp) >= 9000 && c.cp < chosen.cp) continue
     const score = c.cp + (bonuses.get(c.uci) ?? 0) + rng() * 6
     if (score > bestScore) { bestScore = score; best = c.uci }
