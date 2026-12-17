@@ -480,7 +480,7 @@ export default function Computer() {
               ) : (
                 <>
                   <p className="mb-2 text-xs text-ink-400">{CATEGORY_INFO[tab].blurb}</p>
-                  <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto pr-1" role="listbox" aria-label={`${CATEGORY_INFO[tab].label} bots`}>
+                  <div className="grid max-h-72 grid-cols-4 gap-2 overflow-y-auto pr-1" role="listbox" aria-label={`${CATEGORY_INFO[tab].label} bots`}>
                     {botsIn(tab).map((b) => (
                       <button
                         key={b.id}
