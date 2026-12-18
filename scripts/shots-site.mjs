@@ -48,7 +48,7 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
 for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
   try {
-    await page.goto(base + '/computer?fen=' + encodeURIComponent('4k3/8/8/2b5/8/8/8/3QK3 w - - 0 1'), { waitUntil: 'load' })
+    await page.goto(base + '/computer?fen=' + encodeURIComponent('4k3/p7/8/2b5/8/8/8/3QK3 w - - 0 1'), { waitUntil: 'load' })
     await page.waitForSelector('[data-square="d1"]')
     await page.getByRole('tab', { name: 'Master' }).click()
     await page.getByRole('option', { name: /^Boppy Fisher/ }).click()
