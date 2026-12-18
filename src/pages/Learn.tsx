@@ -45,7 +45,7 @@ export function LearnIndex() {
           <div className="grid gap-3 sm:grid-cols-2">
             {lessons.map((l) => (
               <Link key={l.id} to={`/learn/${l.id}`} className="card group flex items-center gap-4 transition duration-200 hover:border-grass-500/50 hover:shadow-lift">
-                <div className="pointer-events-none w-20 shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
+                <div className="pointer-events-none w-28 shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
                   <Board fen={stepPosition(l.steps[0]).fen()} orientation="w" movableColor={null} onMove={() => undefined} />
                 </div>
                 <div className="min-w-0 flex-1">

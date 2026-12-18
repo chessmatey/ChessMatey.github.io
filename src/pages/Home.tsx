@@ -191,7 +191,7 @@ function Guest() {
           </Tile>
           <Tile to="/puzzles" title="Puzzles" icon="bulb" tint="text-orange-400" className="md:col-span-2">
             <div className="mt-4 flex items-center gap-4">
-              <div className="pointer-events-none w-28 shrink-0" aria-hidden="true">
+              <div className="pointer-events-none w-36 shrink-0" aria-hidden="true">
                 <Board fen="6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1" orientation="w" movableColor={null} onMove={() => undefined} />
               </div>
               <p className="text-sm leading-relaxed text-ink-500 dark:text-ink-300">Verified puzzles with their own Elo, themes, hints and a daily challenge.</p>
