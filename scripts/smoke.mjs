@@ -322,6 +322,28 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
   await page.close()
 }
 
+// Home page: the Opera Game replay on the hero board must be playing by itself.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/', { waitUntil: 'load' })
+    await page.waitForSelector('[data-opera]', { timeout: 30000 })
+    const ply = async () => Number(await page.locator('[data-opera]').getAttribute('data-ply'))
+    const first = await ply()
+    await page.mouse.move(5, 5) // keep the pointer off the board (hovering pauses the replay)
+    await page.waitForFunction((p) => Number(document.querySelector('[data-opera]')?.getAttribute('data-ply')) !== p, first, { timeout: 10000 })
+    const label = await page.locator('[data-demo-move]').innerText()
+    if (!label.trim()) fail('home: the replay shows no move')
+    else console.log('home: Opera Game replay is playing (' + label.trim() + ')')
+  } catch (e) {
+    fail('home replay: ' + e.message)
+  }
+  for (const e of errors) fail('home replay: ' + e)
+  await page.close()
+}
+
 // Boppy's edit and his call-out: from a custom position (White: queen against a bishop and a pawn) the player hangs the queen on purpose.
 // The engine must judge it a howler and Boppy must say so, with the better move.
 {

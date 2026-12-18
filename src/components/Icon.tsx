@@ -3,6 +3,12 @@ import type { ReactNode } from 'react'
 /** Small stroke icon set (24x24 grid), so the interface does not depend on font glyphs. */
 const PATHS: Record<string, ReactNode> = {
   play: <polygon points="6 3 20 12 6 21 6 3" />,
+  pause: (
+    <>
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </>
+  ),
   cpu: (
     <>
       <rect x="4" y="4" width="16" height="16" rx="2" />

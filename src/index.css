@@ -16,7 +16,19 @@
     background-repeat: no-repeat;
   }
   html.dark {
-    background-image: none;
+    background-image: radial-gradient(1200px 620px at 78% -12%, rgba(129, 182, 76, 0.075), transparent 62%), radial-gradient(900px 520px at -8% 108%, rgba(251, 197, 74, 0.035), transparent 60%);
+  }
+  ::selection {
+    background: rgba(129, 182, 76, 0.35);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   body {
     @apply min-h-screen font-sans;
@@ -28,7 +40,7 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-ink-200/70 bg-white p-5 shadow-card dark:border-white/[.07] dark:bg-ink-900;
+    @apply rounded-2xl border border-ink-200/70 bg-white p-5 shadow-card dark:border-white/[.07] dark:bg-ink-900 dark:shadow-[inset_0_1px_0_rgba(255,255,255,.04),0_12px_32px_-18px_rgba(0,0,0,.6)];
   }
   .card-hover {
     @apply transition duration-200 hover:-translate-y-0.5 hover:border-grass-500/60 hover:shadow-lift;
@@ -38,8 +50,8 @@
       active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn border-b-4 border-grass-700 bg-grass-500 font-bold text-white shadow-sm
-      hover:bg-grass-400 active:translate-y-[2px] active:border-b-2;
+    @apply btn border-b-4 border-grass-700 bg-gradient-to-b from-grass-400 to-grass-500 font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_6px_14px_-6px_rgba(79,125,43,.7)]
+      hover:from-grass-300 hover:to-grass-400 active:translate-y-[2px] active:border-b-2;
   }
   .btn-secondary {
     @apply btn border border-ink-200 bg-white text-ink-800 hover:border-ink-300 hover:bg-ink-50
@@ -67,7 +79,7 @@
     @apply text-xs font-bold uppercase tracking-[.18em] text-grass-600 dark:text-grass-400;
   }
   .section-title {
-    @apply font-display text-2xl font-bold tracking-tight sm:text-3xl;
+    @apply font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl;
   }
 }
 
@@ -232,3 +244,9 @@
 @media (prefers-reduced-motion: reduce) {
   .edit-photo, .edit-grain, .edit-ghost, .edit-rage, .edit-caption-angry { animation: none !important; }
 }
+
+/* the board sits on the page like a real object */
+[data-square] { -webkit-tap-highlight-color: transparent; }
+html.dark ::-webkit-scrollbar { width: 12px; height: 12px; }
+html.dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); background-clip: content-box; border: 3px solid transparent; }

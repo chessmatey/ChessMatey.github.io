@@ -22,7 +22,7 @@ const NAV: { to: string; key: string; icon: IconName; tint: string }[] = [
 // Icon (and optional label) are centred with flex, so the glyph sits in the middle of the button
 // whatever its size, in the top bar and in the sidebar alike.
 const SIDE_LINK_IDLE =
-  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold transition text-ink-600 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-200 dark:hover:bg-white/5 dark:hover:text-white'
+  'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold transition text-ink-600 hover:bg-ink-100/70 hover:text-ink-900 dark:text-ink-200 dark:hover:bg-white/5 dark:hover:text-white'
 
 const SIDE_BTN =
   'flex h-10 items-center justify-center gap-2 rounded-lg px-2 leading-none transition hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white'
@@ -125,7 +125,7 @@ export function Layout() {
       key={n.to}
       to={n.to}
       className={({ isActive }) =>
-        isActive ? SIDE_LINK_IDLE.replace(/text-ink-600.*$/, 'bg-ink-100 text-ink-900 dark:bg-white/10 dark:text-white') : SIDE_LINK_IDLE
+        isActive ? SIDE_LINK_IDLE.replace(/text-ink-600.*$/, 'bg-ink-100 text-ink-900 before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-grass-500 dark:bg-white/[.07] dark:text-white') : SIDE_LINK_IDLE
       }
     >
       <Icon name={n.icon} size={22} className={n.tint} />
