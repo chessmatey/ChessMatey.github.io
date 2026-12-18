@@ -251,6 +251,7 @@ export default function Computer() {
       if (hasCallouts(b) && played && botCp !== null && maybeMistake(lastBotCp.current, botCp)) {
         try {
           const a = await engine.analyse(played.before, 14)
+          console.info('[callout-debug]', JSON.stringify({ before: played.before, played: played.uci, best: a.bestMove, score: a.score, depth: a.depth, botCp, prev: lastBotCp.current }))
           if (token !== tokenRef.current || phaseRef.current !== 'playing') return
           if (a.score && a.bestMove && a.bestMove !== played.uci) {
             const sign = userColorRef.current === 'w' ? 1 : -1
