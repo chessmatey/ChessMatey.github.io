@@ -340,7 +340,7 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     await page.locator('[data-square="d4"]').click({ timeout: 30000 }) // Qd4?? Bxd4
     await page.waitForSelector('[data-callout="true"]', { timeout: 150000 })
     const line = (await page.locator('[data-callout="true"]').first().innerText()).replace(/\s+/g, ' ')
-    if (!/(was right there|should have played|It was )/.test(line)) fail('boppy call-out: expected the better move in his line, got: ' + line)
+    if (!/(was right there|should have played|It was |any other move|Anything else|every other move)/.test(line)) fail('boppy call-out: expected the better move (or "anything else") in his line, got: ' + line)
     else console.log('boppy call-out: ok (' + line + ')')
   } catch (e) {
     const body = await page.evaluate(() => document.body.innerText).catch(() => '')

@@ -250,16 +250,17 @@ export default function Computer() {
       lastUserMove.current = null
       if (hasCallouts(b) && played && botCp !== null && maybeMistake(lastBotCp.current, botCp)) {
         try {
-          const a = await engine.analyse(played.before, 14)
-          console.info('[callout-debug]', JSON.stringify({ before: played.before, played: played.uci, best: a.bestMove, score: a.score, depth: a.depth, botCp, prev: lastBotCp.current }))
+          const top = await engine.topMoves(played.before, 14, 2) // best first, centipawns from White's side
           if (token !== tokenRef.current || phaseRef.current !== 'playing') return
-          if (a.score && a.bestMove && a.bestMove !== played.uci) {
-            const sign = userColorRef.current === 'w' ? 1 : -1
-            const kind = classifyUserMove(scoreToCp(a.score) * sign, -botCp)
+          const sign = userColorRef.current === 'w' ? 1 : -1
+          if (top.length && top[0].uci !== played.uci) {
+            const kind = classifyUserMove(top[0].cp * sign, -botCp)
             if (kind) {
+              // name the better move only when it clearly beats the alternatives; when many moves would have done, say so instead
+              const unique = top.length < 2 || (top[0].cp - top[1].cp) * sign >= 40
               let better: string | null = null
-              try { const q = uciToParts(a.bestMove); better = new Chess(played.before).move({ from: q.from, to: q.to, promotion: q.promotion })?.san ?? null } catch { /* no suggestion */ }
-              scold = calloutFor(b, kind, better)
+              if (unique) { try { const q = uciToParts(top[0].uci); better = new Chess(played.before).move({ from: q.from, to: q.to, promotion: q.promotion })?.san ?? null } catch { /* no suggestion */ } }
+              scold = calloutFor(b, kind, better, Math.random, !unique)
             }
           }
         } catch { /* the call-out is a bonus: never let it stop the game */ }

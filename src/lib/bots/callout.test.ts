@@ -34,6 +34,9 @@ describe('calloutFor', () => {
     expect(withMove).toContain('Qd5')
     const without = calloutFor(BOPPY, 'blunder', null, () => 0)!
     expect(without).toBe(BOPPY.callouts!.blunder[0])
+    const any = calloutFor(BOPPY, 'blunder', 'Qd5', () => 0, true)!
+    expect(any).not.toContain('Qd5') // many moves would have done: no single "best move" is named
+    expect(any).toContain('Nearly any other move')
     expect(calloutFor(BOTS[0], 'mistake', 'e4')).toBeNull()
   })
   it('is rude about the move, not about who the person is', () => {

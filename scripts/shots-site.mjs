@@ -47,7 +47,6 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
 // Boppy's edit while he is playing, and right after he has pointed out a blunder
 for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
-  page.on('console', (m) => { if (m.text().includes('[callout-debug]')) console.log(m.text()) })
   try {
     await page.goto(base + '/computer?fen=' + encodeURIComponent('4k3/p7/8/2b5/8/8/8/3QK3 w - - 0 1'), { waitUntil: 'load' })
     await page.waitForSelector('[data-square="d1"]')
