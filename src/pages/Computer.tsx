@@ -174,6 +174,12 @@ export default function Computer() {
         lastSayPly.current = ply
         setBotSay(reactionFor(botRef.current, event))
       }
+      else if (!event && botMoved && botRef.current.cold?.length && ply - lastSayPly.current >= 6 && Math.random() < 0.3) {
+        // a quiet move: a bot with a cold streak sometimes says something while it waits
+        lastSayPly.current = ply
+        const pool = botRef.current.cold
+        setBotSay(pool[Math.floor(Math.random() * pool.length)])
+      }
     }
     return end
   }, [moveMade, clockRef, finish])

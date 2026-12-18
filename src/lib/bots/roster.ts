@@ -66,6 +66,8 @@ export interface Bot {
   callouts?: Record<CalloutKind, string[]>
   /** what it says now and then when it is clearly winning (urging you to resign) */
   advice?: string[]
+  /** quiet-move remarks: said now and then when nothing special happened */
+  cold?: string[]
 }
 
 export const SKIN = ['#f6d7bf', '#f1c9a5', '#e0ac82', '#c68863', '#a1664a', '#7a4a34', '#5a3425']
@@ -330,6 +332,26 @@ export const BOPPY: Bot = {
     'Resign. Some losses are better kept short.',
     'Even your aura has left the board.',
     'Walk away now and keep your dignity. You will not keep it past move forty.',
+    'Resigning is not weakness. It is the last good decision left to you.',
+    'Resign. I will remember you as someone who knew when to stop.',
+  ],
+  cold: [
+    'Silence is the only thing you still control.',
+    'I do not hate you. Hate would mean you matter.',
+    'Every move you make only delays the result.',
+    'Take your time. It changes nothing.',
+    'I have already seen how this ends. You have not.',
+    'You play like someone hoping. I play like someone who knows.',
+    'Think all you want. The board is not listening.',
+    'There is no tension here. Only inevitability.',
+    'You are not behind. You were never in front.',
+    'Strong players do not need to be loud. Weak ones always are.',
+    'Regret is quiet. It starts around move twenty.',
+    'Your aura is leaving one move at a time.',
+    'I do not need to hurry. The result is already here.',
+    'Even your hope looks tired.',
+    'The silence you hear is a plan failing.',
+    'Do not look at me. Look at the board. It is worse.',
   ],
   // Harsh on purpose (the card says so, and turning Bot chat off silences him). Aimed at the move, never at who the player is.
   callouts: {

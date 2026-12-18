@@ -40,8 +40,16 @@ describe('calloutFor', () => {
     expect(calloutFor(BOTS[0], 'mistake', 'e4')).toBeNull()
   })
   it('is rude about the move, not about who the person is', () => {
-    const all = Object.values(BOPPY.callouts!).flat().join(' ').toLowerCase()
+    const all = [...Object.values(BOPPY.callouts!).flat(), ...BOPPY.advice!, ...BOPPY.cold!].join(' ').toLowerCase()
     for (const bad of ['kill', 'die', 'suicide', 'retard', 'gay', 'nigg', 'fag', 'cunt', 'whore', 'jew', 'muslim', 'black', 'woman']) expect(all, bad).not.toContain(bad)
+  })
+})
+
+describe('cold lines', () => {
+  it('Boppy has plenty of quiet-move lines, all different, and no other bot has any', () => {
+    expect(BOPPY.cold!.length).toBeGreaterThanOrEqual(12)
+    expect(new Set(BOPPY.cold).size).toBe(BOPPY.cold!.length)
+    for (const b of BOTS) expect(b.cold, b.name).toBeUndefined()
   })
 })
 
