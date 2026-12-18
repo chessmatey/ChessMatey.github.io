@@ -9,7 +9,7 @@ describe('the Opera Game replay', () => {
     expect(OPERA_GAME.sans).toHaveLength(33)
     expect(new Chess(frames[frames.length - 1].fen).isCheckmate()).toBe(true)
     expect(frames[0].label).toBeNull()
-    expect(frames[9].label).toBe('5... dxe5')
+    expect(frames[10].label).toBe('5... dxe5')
     expect(frames[17].label).toBe('9. Bg5')
     expect(frames[33].label).toBe('17. Rd8#')
   })
