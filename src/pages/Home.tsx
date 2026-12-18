@@ -132,8 +132,8 @@ function Guest() {
         <div className="mx-auto w-full max-w-[max(320px,min(600px,calc(100dvh-10rem)))]">
           <OperaDemo />
         </div>
-        <div className="space-y-7 text-center md:text-left">
-          <h1 className="font-display text-5xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
+        <div className="space-y-7 text-center max-md:order-first md:text-left">
+          <h1 className="font-display text-5xl font-extrabold leading-[1.02] tracking-[-0.015em] sm:text-6xl lg:text-7xl">
             Play chess.
             <br />
             Get better.

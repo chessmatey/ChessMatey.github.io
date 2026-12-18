@@ -20,6 +20,12 @@ function useCompleted() {
   return { done, add: (id: string) => setDone((d) => new Set(d).add(id)) }
 }
 
+/** "1 step", "3 steps"; `zero` replaces the number when there are none */
+function countOf(n: number, noun: string, zero?: string): string {
+  if (n === 0 && zero) return zero
+  return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
 export function LearnIndex() {
   const { done } = useCompleted()
   const groups = useMemo(() => {
@@ -30,7 +36,7 @@ export function LearnIndex() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold">Learn chess</h1>
+        <h1 className="font-display text-4xl font-extrabold tracking-[-0.02em]">Learn chess</h1>
         <p className="mt-1 text-ink-500 dark:text-ink-300">Short interactive lessons with exercises you play on a real board. Sign in to track your progress.</p>
       </div>
       {groups.map(([cat, lessons]) => (
@@ -38,13 +44,18 @@ export function LearnIndex() {
           <h2 className="mb-2 font-display text-lg font-bold">{CATEGORY_LABEL[cat]}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {lessons.map((l) => (
-              <Link key={l.id} to={`/learn/${l.id}`} className="card block transition hover:-translate-y-0.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold">{l.title}</h3>
-                  {done.has(l.id) && <span className="text-mint-600" aria-label="Completed">✓</span>}
+              <Link key={l.id} to={`/learn/${l.id}`} className="card group flex items-center gap-4 transition duration-200 hover:border-grass-500/50 hover:shadow-lift">
+                <div className="pointer-events-none w-20 shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
+                  <Board fen={stepPosition(l.steps[0]).fen()} orientation="w" movableColor={null} onMove={() => undefined} />
                 </div>
-                <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">{l.summary}</p>
-                <p className="mt-2 text-xs text-ink-400">{l.steps.length} steps · {l.steps.filter((s) => s.exercise).length} exercises</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-display text-base font-bold leading-snug">{l.title}</h3>
+                    {done.has(l.id) && <span className="text-mint-600" aria-label="Completed">✓</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">{l.summary}</p>
+                  <p className="mt-2 text-xs text-ink-400">{countOf(l.steps.length, 'step')}, {countOf(l.steps.filter((x) => x.exercise).length, 'exercise', 'no exercises')}</p>
+                </div>
               </Link>
             ))}
           </div>

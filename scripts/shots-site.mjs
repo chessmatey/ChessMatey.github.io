@@ -8,7 +8,11 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 720 }], ['phon
   for (const [name, path] of [['home', '/'], ['more', '/more'], ['computer', '/computer'], ['puzzles', '/puzzles'], ['learn', '/learn'], ['ranks', '/leaderboard'], ['login', '/login']]) {
     await page.goto(base + path, { waitUntil: 'load' })
     await page.waitForTimeout(800)
-    await page.screenshot({ path: `${dir}/site-${tag}-${name}.png` })
+    await page.screenshot({ path: `${dir}/site-${tag}-${name}.png`, fullPage: name === 'home' })
+    if (name === 'home' && tag === 'desktop') {
+      await page.waitForTimeout(19000) // the replay is around move 9 by now
+      await page.screenshot({ path: `${dir}/site-${tag}-home-replay.png` })
+    }
   }
   // Close-up of the theme toggle area
   if (tag === 'desktop') {
