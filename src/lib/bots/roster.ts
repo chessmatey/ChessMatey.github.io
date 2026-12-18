@@ -64,6 +64,8 @@ export interface Bot {
   lines?: Partial<Record<BotEvent, string[]>>
   /** what it says right after the player makes a mistake (the engine decides what counts as one, see callout.ts) */
   callouts?: Record<CalloutKind, string[]>
+  /** what it says now and then when it is clearly winning (urging you to resign) */
+  advice?: string[]
 }
 
 export const SKIN = ['#f6d7bf', '#f1c9a5', '#e0ac82', '#c68863', '#a1664a', '#7a4a34', '#5a3425']
@@ -319,6 +321,16 @@ export const BOPPY: Bot = {
     'queen-lost': ['A queen for your trouble. I have more.', 'That was the last good thing you will do today.'],
     promotion: ['Another queen. Count them.', 'It ends here.'],
   },
+  advice: [
+    'I advise you to resign before you lose your aura.',
+    'Resign now. Your aura is already negative.',
+    'Save what is left of your aura. Resign.',
+    'Every move you make costs you aura. Stop while you still have some.',
+    'This is no longer a game. It is a funeral for your aura.',
+    'Resign. Some losses are better kept short.',
+    'Even your aura has left the board.',
+    'Walk away now and keep your dignity. You will not keep it past move forty.',
+  ],
   // Harsh on purpose (the card says so, and turning Bot chat off silences him). Aimed at the move, never at who the player is.
   callouts: {
     mistake: [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOPPY, BOTS } from './roster'
-import { calloutFor, classifyUserMove, hasCallouts, maybeMistake } from './callout'
+import { adviceFor, calloutFor, classifyUserMove, hasCallouts, maybeMistake, shouldAdvise } from './callout'
 
 describe('classifyUserMove', () => {
   it('measures the loss against the best move, from the player’s point of view', () => {
@@ -39,5 +39,24 @@ describe('calloutFor', () => {
   it('is rude about the move, not about who the person is', () => {
     const all = Object.values(BOPPY.callouts!).flat().join(' ').toLowerCase()
     for (const bad of ['kill', 'die', 'suicide', 'retard', 'gay', 'nigg', 'fag', 'cunt', 'whore', 'jew', 'muslim', 'black', 'woman']) expect(all, bad).not.toContain(bad)
+  })
+})
+
+describe('advice to resign', () => {
+  it('is only given when the bot is clearly winning, not too early and not too often', () => {
+    expect(shouldAdvise(700, 20, -20, () => 0)).toBe(true)
+    expect(shouldAdvise(300, 20, -20, () => 0)).toBe(false) // only a little ahead
+    expect(shouldAdvise(-700, 20, -20, () => 0)).toBe(false) // losing
+    expect(shouldAdvise(null, 20, -20, () => 0)).toBe(false)
+    expect(shouldAdvise(900, 4, -20, () => 0)).toBe(false) // too early
+    expect(shouldAdvise(900, 20, 16, () => 0)).toBe(false) // said it 4 half-moves ago
+    expect(shouldAdvise(900, 24, 16, () => 0)).toBe(true)
+    expect(shouldAdvise(900, 24, 16, () => 0.99)).toBe(false) // not every time
+  })
+  it('only Boppy Fisher has any, and one of his lines is the aura warning', () => {
+    expect(BOPPY.advice!.length).toBeGreaterThanOrEqual(6)
+    expect(BOPPY.advice![0]).toBe('I advise you to resign before you lose your aura.')
+    expect(adviceFor(BOPPY, () => 0)).toBe(BOPPY.advice![0])
+    for (const b of BOTS) expect(adviceFor(b), b.name).toBeNull()
   })
 })

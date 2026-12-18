@@ -15,7 +15,7 @@ import { EditStage } from '../components/BoppyEdit'
 import { BOPPY, BOTS, CATEGORY_INFO, adaptiveBot, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
 import { humanDelayMs, MAX_BOT_ELO, MIN_BOT_ELO } from '../lib/bots/strength'
 import { reactionFor } from '../lib/bots/chat'
-import { calloutFor, classifyUserMove, hasCallouts, maybeMistake } from '../lib/bots/callout'
+import { adviceFor, calloutFor, classifyUserMove, hasCallouts, maybeMistake, shouldAdvise } from '../lib/bots/callout'
 import { STYLES } from '../lib/bots/style'
 import { crownsForAssists, ladderProgress, readCrowns, recordWin } from '../lib/bots/crowns'
 import { feedbackFor, type Feedback } from '../lib/bots/feedback'
@@ -89,6 +89,7 @@ export default function Computer() {
   /** the player's last move (position before it, and the move) and how the bot rated its own position after its previous move */
   const lastUserMove = useRef<{ before: string; uci: string } | null>(null)
   const lastBotCp = useRef<number | null>(null)
+  const lastAdvicePly = useRef(-20)
   const [earned, setEarned] = useState(0)
   const [crowns, setCrowns] = useState<Record<string, number>>(() => readCrowns())
   const assistsRef = useRef(0)
@@ -272,6 +273,11 @@ export default function Computer() {
         lastSayPly.current = chess.history().length
         setBotSay(scold); setCallout(scold); setRage((r) => r + 1)
       }
+      else if (!end && b.advice && shouldAdvise(botCp, chess.history().length, lastAdvicePly.current)) {
+        // clearly winning: a cold suggestion to resign, now and then
+        const say = adviceFor(b)
+        if (say) { lastAdvicePly.current = lastSayPly.current = chess.history().length; setBotSay(say); setCallout(null) }
+      }
       if (!end && evalOnRef.current) void refreshEval(token)
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
@@ -314,7 +320,7 @@ export default function Computer() {
     lastEval.current = null; pendingEval.current = null
     setEvalScore(null); setFeedback(null)
     setAssists(assistsRef.current); setHint(null); setEarned(0); lastSayPly.current = -10; hopeless.current = 0
-    lastUserMove.current = null; lastBotCp.current = null; setCallout(null)
+    lastUserMove.current = null; lastBotCp.current = null; lastAdvicePly.current = -20; setCallout(null)
     setBotSay(chosen.hello)
     chessRef.current = new Chess(startFen)
     snapshots.current = [initialClock(activeTc?.baseSeconds ?? 0)]

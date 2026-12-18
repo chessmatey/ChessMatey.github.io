@@ -40,3 +40,16 @@ export function calloutFor(bot: Pick<Bot, 'callouts'>, kind: CalloutKind, better
 }
 
 const BETTER = ['{m} was right there.', 'You should have played {m}.', 'It was {m}. Even you could have found it.']
+
+/** Cold advice to give up, for a bot that is clearly winning (the engine's own evaluation, from the bot's side, must be well ahead). */
+export const ADVICE_AHEAD_CP = 500
+export const ADVICE_EVERY_PLIES = 8
+
+export function shouldAdvise(botCp: number | null, ply: number, lastAdvicePly: number, rng: () => number = Math.random): boolean {
+  return botCp !== null && botCp >= ADVICE_AHEAD_CP && ply >= 6 && ply - lastAdvicePly >= ADVICE_EVERY_PLIES && rng() < 0.55
+}
+
+export function adviceFor(bot: Pick<Bot, 'advice'>, rng: () => number = Math.random): string | null {
+  const pool = bot.advice
+  return pool?.length ? pool[Math.floor(rng() * pool.length)] : null
+}
