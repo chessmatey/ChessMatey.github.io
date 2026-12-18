@@ -7,6 +7,7 @@
 import { clampElo, MAX_BOT_ELO, MIN_BOT_ELO } from './strength'
 import type { StyleId } from './style'
 import type { BotEvent } from './chat'
+import type { CalloutKind } from './callout'
 
 export type BotCategory = 'beginner' | 'intermediate' | 'advanced' | 'master'
 export type BotMood = 'cheerful' | 'serious' | 'sly' | 'sleepy' | 'proud' | 'nervous' | 'calm'
@@ -61,6 +62,8 @@ export interface Bot {
   engine?: 'standard' | 'max'
   /** its own reactions during a game; anything missing falls back to its mood's lines */
   lines?: Partial<Record<BotEvent, string[]>>
+  /** what it says right after the player makes a mistake (the engine decides what counts as one, see callout.ts) */
+  callouts?: Record<CalloutKind, string[]>
 }
 
 export const SKIN = ['#f6d7bf', '#f1c9a5', '#e0ac82', '#c68863', '#a1664a', '#7a4a34', '#5a3425']
@@ -298,7 +301,7 @@ export const BOPPY: Bot = {
   category: 'master',
   title: 'Final boss: Stockfish 19, full strength',
   mood: 'calm',
-  bio: 'The strongest opponent chessmatey can run: Stockfish 19 with its full neural network, thinking for several seconds a move. No opening book, no mercy, and no resigning. Nobody beats him by accident.',
+  bio: 'The strongest opponent chessmatey can run: Stockfish 19 with its full neural network, thinking for several seconds a move. No opening book, no mercy, and no resigning. Nobody beats him by accident. He also calls out every mistake you make, rudely and with strong language: turn Bot chat off to shut him up.',
   avatar: A({ bg: '#6fb7b6', skin: 1, hair: 6, style: 2, beard: 1, extra: 5, shirt: '#1f4e79', mouth: 2, crazed: true }),
   hello: 'Sit down. This will not take long.',
   wins: 'That was never in doubt.',
@@ -315,6 +318,30 @@ export const BOPPY: Bot = {
     'queen-won': ['Your queen is gone. So is your hope.', 'Resign. It will be quicker.'],
     'queen-lost': ['A queen for your trouble. I have more.', 'That was the last good thing you will do today.'],
     promotion: ['Another queen. Count them.', 'It ends here.'],
+  },
+  // Harsh on purpose (the card says so, and turning Bot chat off silences him). Aimed at the move, never at who the player is.
+  callouts: {
+    mistake: [
+      'That is a mistake, you impudent little brat.',
+      'Wrong. Do you even look at the board, you idiot?',
+      'Is that the best you have? Pathetic.',
+      'Are you out of your mind? That was a fucking mistake.',
+      'You impudent little brat. Think before you touch a piece.',
+    ],
+    blunder: [
+      'You fucking idiot. You just threw the game away.',
+      'That is a blunder, you impudent little brat. A child could see it.',
+      'Pathetic. Who taught you this game?',
+      'Look at what you did, you stupid fucking brat.',
+      'You had one job: do not lose material. And you could not even do that.',
+    ],
+    howler: [
+      'Unbelievable. You fucking idiot, that move ends it.',
+      'That is not chess. That is a disgrace.',
+      'You impudent little brat. Go back to checkers.',
+      'Delete this game. You did not play it, you vandalised it.',
+      'Do you hear yourself play? That was the worst move I have seen all year.',
+    ],
   },
 }
 

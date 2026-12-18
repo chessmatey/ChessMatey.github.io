@@ -1,0 +1,42 @@
+import type { Bot } from './roster'
+
+/**
+ * Some bots point out your mistakes. The judgement comes from the engine, never from chance:
+ * `bestCp` is what the position was worth to the player before their move (with the best move), `afterCp` what it is worth to them now.
+ * Both are centipawns from the player's point of view, so the loss is the difference.
+ */
+export type CalloutKind = 'mistake' | 'blunder' | 'howler'
+
+export const CALLOUT_THRESHOLDS = { mistake: 150, blunder: 300, howler: 600 } as const
+
+/** A position the player was already losing badly is not made by one more move: no call-out there. */
+const ALREADY_LOST = -400
+
+/** Cheap first check using only what the bot's own search already knows (how much its evaluation jumped after the player's move). */
+export function maybeMistake(botCpBefore: number | null, botCpNow: number): boolean {
+  if (botCpBefore === null) return true // nothing to compare with (the player moved first, maybe from a custom position): take the second look
+  return botCpNow - botCpBefore >= 100
+}
+
+export function classifyUserMove(bestCp: number, afterCp: number): CalloutKind | null {
+  if (bestCp <= ALREADY_LOST) return null
+  const loss = bestCp - afterCp
+  if (loss >= CALLOUT_THRESHOLDS.howler) return 'howler'
+  if (loss >= CALLOUT_THRESHOLDS.blunder) return 'blunder'
+  if (loss >= CALLOUT_THRESHOLDS.mistake) return 'mistake'
+  return null
+}
+
+export function hasCallouts(bot: Pick<Bot, 'callouts'>): boolean {
+  return !!bot.callouts && (['mistake', 'blunder', 'howler'] as const).every((k) => (bot.callouts?.[k]?.length ?? 0) > 0)
+}
+
+/** One of the bot's lines for this kind of error, followed by the move the player should have made. */
+export function calloutFor(bot: Pick<Bot, 'callouts'>, kind: CalloutKind, betterSan: string | null, rng: () => number = Math.random): string | null {
+  const pool = bot.callouts?.[kind]
+  if (!pool?.length) return null
+  const line = pool[Math.floor(rng() * pool.length)]
+  return betterSan ? `${line} ${BETTER[Math.floor(rng() * BETTER.length)].replace('{m}', betterSan)}` : line
+}
+
+const BETTER = ['{m} was right there.', 'You should have played {m}.', 'It was {m}. Even you could have found it.']

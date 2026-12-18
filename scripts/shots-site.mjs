@@ -44,4 +44,24 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
   } catch (e) { console.log('game shot failed', tag, e.message) }
   await page.close()
 }
+// Boppy's edit while he is playing, and right after he has pointed out a blunder
+for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
+  try {
+    await page.goto(base + '/computer?fen=' + encodeURIComponent('4k3/8/8/2b5/8/8/8/3QK3 w - - 0 1'), { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="d1"]')
+    await page.getByRole('tab', { name: 'Master' }).click()
+    await page.getByRole('option', { name: /^Boppy Fisher/ }).click()
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForFunction(() => !/Downloading Boppy/i.test(document.body.innerText) && !!document.querySelector('[data-edit-stage]'), null, { timeout: 240000 })
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `${dir}/site-${tag}-boppy-edit.png` })
+    await page.locator('[data-square="d1"]').click({ timeout: 30000 })
+    await page.locator('[data-square="d4"]').click({ timeout: 30000 })
+    await page.waitForSelector('[data-callout="true"]', { timeout: 150000 })
+    await page.waitForTimeout(900)
+    await page.screenshot({ path: `${dir}/site-${tag}-boppy-callout.png` })
+  } catch (e) { console.log('boppy edit shot failed', tag, e.message) }
+  await page.close()
+}
 await browser.close()

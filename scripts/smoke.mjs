@@ -322,6 +322,34 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
   await page.close()
 }
 
+// Boppy's edit and his call-out: from a custom position (White: queen against a bishop) the player hangs the queen on purpose.
+// The engine must judge it a howler and Boppy must say so, with the better move.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/computer?fen=' + encodeURIComponent('4k3/8/8/2b5/8/8/8/3QK3 w - - 0 1'), { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="d1"]', { timeout: 30000 })
+    await page.getByRole('tab', { name: 'Master' }).click()
+    await page.getByRole('option', { name: /^Boppy Fisher/ }).click()
+    if (!(await page.locator('[data-strong-language]').count())) fail('boppy call-out: the card should warn about strong language')
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.waitForFunction(() => !/Downloading Boppy/i.test(document.body.innerText) && !!document.querySelector('[data-edit-stage]'), null, { timeout: 240000 })
+    await page.locator('[data-square="d1"]').click({ timeout: 30000 })
+    await page.locator('[data-square="d4"]').click({ timeout: 30000 }) // Qd4?? Bxd4
+    await page.waitForSelector('[data-callout="true"]', { timeout: 150000 })
+    const line = (await page.locator('[data-callout="true"]').first().innerText()).replace(/\s+/g, ' ')
+    if (!/(was right there|should have played|It was )/.test(line)) fail('boppy call-out: expected the better move in his line, got: ' + line)
+    else console.log('boppy call-out: ok (' + line + ')')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('boppy call-out: ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail('boppy call-out: ' + e)
+  await page.close()
+}
+
 // Installable app: manifest, icons and the service worker (offline reload of the app shell).
 {
   const before = failures

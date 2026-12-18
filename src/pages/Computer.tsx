@@ -11,9 +11,11 @@ import {
 } from '../lib/chess/engine'
 import { EngineUnavailableError, StockfishClient } from '../lib/engine/stockfish'
 import { BotAvatar } from '../components/BotAvatar'
+import { EditStage } from '../components/BoppyEdit'
 import { BOPPY, BOTS, CATEGORY_INFO, adaptiveBot, botById, botsIn, engineBot, type Bot, type BotCategory } from '../lib/bots/roster'
 import { humanDelayMs, MAX_BOT_ELO, MIN_BOT_ELO } from '../lib/bots/strength'
 import { reactionFor } from '../lib/bots/chat'
+import { calloutFor, classifyUserMove, hasCallouts, maybeMistake } from '../lib/bots/callout'
 import { STYLES } from '../lib/bots/style'
 import { crownsForAssists, ladderProgress, readCrowns, recordWin } from '../lib/bots/crowns'
 import { feedbackFor, type Feedback } from '../lib/bots/feedback'
@@ -81,6 +83,12 @@ export default function Computer() {
   const [hint, setHint] = useState<{ from: Square; to: Square } | null>(null)
   const [hinting, setHinting] = useState(false)
   const [botSay, setBotSay] = useState<string | null>(null)
+  /** counts the times the bot has just pointed out a mistake (restarts its "furious" animation) and keeps the last line as plain text for tests */
+  const [rage, setRage] = useState(0)
+  const [callout, setCallout] = useState<string | null>(null)
+  /** the player's last move (position before it, and the move) and how the bot rated its own position after its previous move */
+  const lastUserMove = useRef<{ before: string; uci: string } | null>(null)
+  const lastBotCp = useRef<number | null>(null)
   const [earned, setEarned] = useState(0)
   const [crowns, setCrowns] = useState<Record<string, number>>(() => readCrowns())
   const assistsRef = useRef(0)
@@ -225,8 +233,8 @@ export default function Computer() {
       setThinking(false)
       // a bot that sees it is lost beyond hope gives up after a few moves, unless it is the stubborn kind (and never in the first 20 half-moves)
       const b = botRef.current
-      if (res.score && !b.stubborn && elo >= 1000 && chess.history().length >= 20) {
-        const botCp = scoreToCp(res.score) * (chess.turn() === 'w' ? 1 : -1)
+      const botCp = res.score ? scoreToCp(res.score) * (chess.turn() === 'w' ? 1 : -1) : null
+      if (botCp !== null && !b.stubborn && elo >= 1000 && chess.history().length >= 20) {
         hopeless.current = botCp <= -900 ? hopeless.current + 1 : 0
         if (hopeless.current >= 3) {
           finish({ result: userColorRef.current === 'w' ? 'white' : 'black', reason: 'resignation' })
@@ -234,11 +242,36 @@ export default function Computer() {
         }
       }
       if (!res.bestMove) return
+      // Bots that point out mistakes: its own search says the position jumped in its favour; a second, quick look at the position before
+      // the player's move (full strength) confirms how much was lost and what the better move was.
+      let scold: string | null = null
+      const played = lastUserMove.current
+      lastUserMove.current = null
+      if (hasCallouts(b) && played && botCp !== null && maybeMistake(lastBotCp.current, botCp)) {
+        try {
+          const a = await engine.analyse(played.before, 14)
+          if (token !== tokenRef.current || phaseRef.current !== 'playing') return
+          if (a.score && a.bestMove && a.bestMove !== played.uci) {
+            const sign = userColorRef.current === 'w' ? 1 : -1
+            const kind = classifyUserMove(scoreToCp(a.score) * sign, -botCp)
+            if (kind) {
+              let better: string | null = null
+              try { const q = uciToParts(a.bestMove); better = new Chess(played.before).move({ from: q.from, to: q.to, promotion: q.promotion })?.san ?? null } catch { /* no suggestion */ }
+              scold = calloutFor(b, kind, better)
+            }
+          }
+        } catch { /* the call-out is a bonus: never let it stop the game */ }
+      }
+      if (botCp !== null) lastBotCp.current = botCp
       const p = uciToParts(res.bestMove)
       const mover = chess.turn()
       const m = tryMove(chess, p.from as Square, p.to as Square, p.promotion as PromotionPiece | undefined)
       if (!m) { setError('The engine returned an illegal move. Please restart the game.'); return }
       const end = afterMove(m, mover)
+      if (scold && !end) {
+        lastSayPly.current = chess.history().length
+        setBotSay(scold); setCallout(scold); setRage((r) => r + 1)
+      }
       if (!end && evalOnRef.current) void refreshEval(token)
     } catch (e) {
       if (token === tokenRef.current) { setThinking(false); setError((e as Error).message) }
@@ -281,6 +314,7 @@ export default function Computer() {
     lastEval.current = null; pendingEval.current = null
     setEvalScore(null); setFeedback(null)
     setAssists(assistsRef.current); setHint(null); setEarned(0); lastSayPly.current = -10; hopeless.current = 0
+    lastUserMove.current = null; lastBotCp.current = null; setCallout(null)
     setBotSay(chosen.hello)
     chessRef.current = new Chess(startFen)
     snapshots.current = [initialClock(activeTc?.baseSeconds ?? 0)]
@@ -306,6 +340,7 @@ export default function Computer() {
     if (!m) return
     setHint(null)
     const uci = m.from + m.to + (m.promotion ?? '')
+    lastUserMove.current = { before: m.before, uci }
     const beforeNow = lastEval.current
     const beforePending = pendingEval.current
     const ended = afterMove(m, mover)
@@ -352,6 +387,7 @@ export default function Computer() {
     restore(snapshots.current[snapshots.current.length - 1] ?? initialClock(activeTc?.baseSeconds ?? 0), history.length >= 1 ? chess.turn() : null)
     setMoves(history); setViewIndex(history.length)
     setFeedback(null)
+    lastUserMove.current = null; lastBotCp.current = null
     if (chess.turn() !== userColor) void requestEngineMove()
     else if (evalOnRef.current) {
       lastEval.current = null
@@ -413,6 +449,9 @@ export default function Computer() {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,max(320px,min(640px,calc(100dvh-8.5rem))))_minmax(0,22rem)] lg:justify-center">
       <section className="mx-auto w-full max-w-[max(320px,min(640px,calc(100dvh-8.5rem)))] space-y-2" aria-label="Game board">
         <ClockFace label={(phase === 'setup' ? chosen : bot).name} avatar={<BotAvatar spec={(phase === 'setup' ? chosen : bot).avatar} size={32} className="!rounded-lg" />} sub={`${(phase === 'setup' ? chosen : bot).elo}${thinking ? ' · thinking…' : ''}`} ms={activeTc ? clock[top] : null} active={phase === 'playing' && turn === top} low={clock[top] < 20_000} />
+        {bot.id === 'boppy' && phase !== 'setup' && chatOn && (
+          <p className={`edit-strip lg:hidden ${callout && botSay === callout ? 'edit-strip-angry' : ''}`} aria-hidden="true">{botSay ? `“${botSay}”` : ''}</p>
+        )}
         <div className="flex gap-2">
           {phase !== 'setup' && evalOnRef.current && evalBarOn && <EvalBar score={evalScore} flipped={userColor === 'b'} />}
           <div className="relative min-w-0 flex-1">
@@ -461,6 +500,7 @@ export default function Computer() {
                 <p className="truncate font-display text-xl font-bold leading-tight">{chosen.name} <span className="font-sans text-base font-semibold text-ink-500 dark:text-ink-300">· {chosen.elo}</span></p>
                 <p className="text-xs font-semibold text-grass-600 dark:text-grass-400">{chosen.title}</p>
                 <p className="mt-1 text-xs text-ink-500 dark:text-ink-300">{chosen.bio}</p>
+                {chosen.callouts && <p className="mt-1 text-xs font-semibold text-red-500" data-strong-language>Strong language: he insults you after every mistake. Untick Bot chat below to mute him.</p>}
                 {chosen.id !== 'stockfish' && chosen.id !== 'adaptive' && (
                   <p className="mt-1 text-xs text-ink-400" data-bot-style>
                     <strong className="text-ink-500 dark:text-ink-200">{STYLES[chosen.style].label}.</strong> {STYLES[chosen.style].blurb} Quirk: {chosen.quirk}
@@ -572,6 +612,19 @@ export default function Computer() {
           </div>
         ) : (
           <>
+            {bot.id === 'boppy' ? (
+              <div className="space-y-2">
+                <EditStage bot={bot} say={chatOn ? botSay : null} isCallout={chatOn && !!callout && botSay === callout} rage={rage} thinking={thinking} />
+                {feedbackOn && feedback && (
+                  <p className="card !p-3 text-xs" aria-live="polite" data-feedback>
+                    <span className={`rounded-md px-1.5 py-0.5 font-bold ${feedback.tone}`}>{feedback.text}</span>{' '}
+                    <span className="font-semibold">{feedback.san}</span>
+                    {feedback.best && <span className="text-ink-400"> · the engine preferred {feedback.best}</span>}
+                  </p>
+                )}
+                <p className="px-1 text-xs text-ink-400">Crowns if you win now: <Crowns n={crownsForAssists(assists)} /> {assists > 0 && `(help used: ${assists})`}</p>
+              </div>
+            ) : (
             <div className="card !p-3">
               <div className="flex items-center gap-3">
                 <BotAvatar spec={bot.avatar} size={48} title={bot.name} />
@@ -593,6 +646,7 @@ export default function Computer() {
                 {bot.id === 'adaptive' || bot.id === 'stockfish' ? 'No crowns against this opponent.' : <>Crowns if you win now: <Crowns n={crownsForAssists(assists)} /> {assists > 0 && `(help used: ${assists})`}</>}
               </p>
             </div>
+            )}
             <div className="card !p-3">
               <div className="mb-1.5 flex items-center justify-between">
                 <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500 dark:text-ink-300">Moves</h2>
