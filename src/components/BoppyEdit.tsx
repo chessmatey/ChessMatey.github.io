@@ -11,9 +11,9 @@ export function EditStage({ bot, say, isCallout, rage, thinking }: { bot: Bot; s
     <div className="edit-stage" data-edit-stage>
       <div className="edit-frame">
         <div className="edit-photo">
-          <div className="edit-ghost edit-ghost-r" aria-hidden="true"><BotAvatar spec={bot.avatar} size={150} className="!rounded-none" /></div>
-          <div className="edit-ghost edit-ghost-c" aria-hidden="true"><BotAvatar spec={bot.avatar} size={150} className="!rounded-none" /></div>
-          <BotAvatar spec={bot.avatar} size={150} className="edit-main !rounded-none" title={bot.name} />
+          <div className="edit-ghost edit-ghost-r" aria-hidden="true"><BotAvatar spec={bot.avatar} size={184} className="!rounded-none" /></div>
+          <div className="edit-ghost edit-ghost-c" aria-hidden="true"><BotAvatar spec={bot.avatar} size={184} className="!rounded-none" /></div>
+          <BotAvatar spec={bot.avatar} size={184} className="edit-main !rounded-none" title={bot.name} />
         </div>
         {/* a new key restarts the one-off furious shake and red flash each time he points out a mistake */}
         {rage > 0 && <div key={rage} className="edit-rage" aria-hidden="true" />}
