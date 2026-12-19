@@ -18,6 +18,8 @@ import { endBadges } from '../lib/chess/badges'
 import { openReview } from '../lib/review'
 import { FocusMeter } from '../lib/focus'
 import { ReportDialog } from '../components/ReportDialog'
+import { EmotePanel } from '../components/EmotePanel'
+import { readEmotesMuted, type EmoteRow } from '../lib/emotes'
 
 const ABANDON_MS = 60_000
 
@@ -48,16 +50,18 @@ export default function Game() {
   const [reportMsg, setReportMsg] = useState<string | null>(null)
   const [premove, setPremove] = useState<Premove | null>(null)
   const [bookmarked, setBookmarked] = useState(false)
+  const [emotes, setEmotes] = useState<EmoteRow[]>([]) // newest first
 
   const me = user?.id ?? null
   const myColor: Color | null = game ? (me === game.white_id ? 'w' : me === game.black_id ? 'b' : null) : null
 
   const loadAll = useCallback(async () => {
     if (!supabase) return
-    const [g, m, t] = await Promise.all([
+    const [g, m, t, em] = await Promise.all([
       supabase.from('games').select('*').eq('id', id).maybeSingle(),
       supabase.from('moves').select('ply,san,uci,fen_after').eq('game_id', id).order('ply'),
       serverTime().catch(() => null),
+      supabase.from('game_emotes').select('id,sender_id,emote').eq('game_id', id).order('id', { ascending: false }).limit(20),
     ])
     if (g.error) {
       setError(g.error.message)
@@ -72,6 +76,7 @@ export default function Game() {
     const row = g.data as GameRow
     setGame(row)
     setMoves((m.data ?? []) as MoveRow[])
+    if (!em.error) setEmotes((em.data ?? []) as EmoteRow[])
     if (t) setOffset(Date.parse(t) - Date.now())
     const ids = [row.white_id, row.black_id].filter((x): x is string => Boolean(x))
     if (ids.length) {
@@ -96,6 +101,11 @@ export default function Game() {
         const m = p.new as MoveRow
         setMoves((prev) => (prev.some((x) => x.ply === m.ply) ? prev : [...prev, m].sort((a, b) => a.ply - b.ply)))
         playSound('move')
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_emotes', filter: `game_id=eq.${id}` }, (p) => {
+        const e = p.new as EmoteRow
+        setEmotes((prev) => (prev.some((x) => x.id === e.id) ? prev : [e, ...prev].slice(0, 20)))
+        if (!readEmotesMuted()) playSound('move')
       })
       .subscribe((status: string) => {
         if (status === 'SUBSCRIBED') void loadAll()
@@ -408,6 +418,10 @@ export default function Game() {
               <button className="btn-danger col-span-2" onClick={() => { if (window.confirm('Resign this game?')) void run(() => resign(id)) }}>Resign</button>
             )}
           </div>
+        )}
+
+        {game.status !== 'waiting' && (
+          <EmotePanel gameId={id} canSend={Boolean(myColor) && (active || finished)} emotes={emotes} names={names} me={me} />
         )}
 
         {premove && (

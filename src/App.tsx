@@ -31,6 +31,8 @@ const Practice = lazy(() => import('./pages/Practice'))
 const Trainer = lazy(() => import('./pages/Trainer'))
 const Editor = lazy(() => import('./pages/Editor'))
 const Moderation = lazy(() => import('./pages/Moderation'))
+const Clubs = lazy(() => import('./pages/Clubs'))
+const ClubView = lazy(() => import('./pages/ClubView'))
 const Tournaments = lazy(() => import('./pages/Tournaments'))
 const TournamentView = lazy(() => import('./pages/TournamentView'))
 const BattleLobby = lazy(() => import('./pages/PuzzleBattle').then((m) => ({ default: m.BattleLobby })))
@@ -99,6 +101,8 @@ export default function App() {
             <Route path="practice" element={<Practice />} />
             <Route path="editor" element={<Editor />} />
             <Route path="moderation" element={<Moderation />} />
+            <Route path="clubs" element={<Clubs />} />
+            <Route path="clubs/:id" element={<ClubView />} />
             <Route path="tournaments" element={<Tournaments />} />
             <Route path="tournaments/:id" element={<TournamentView />} />
             <Route path="battle" element={<BattleLobby />} />

@@ -8,7 +8,7 @@ const base = process.argv[2] ?? 'http://localhost:4173'
 const routes = [
   '/', '/play', '/computer', '/puzzles', '/learn', '/leaderboard', '/friends', '/openings', '/editor',
   '/settings', '/more', '/login', '/analysis', '/missions', '/archive', '/stats', '/practice', '/trainer',
-  '/tournaments', '/battle', '/moderation', '/online', '/clock', '/privacy', '/terms', '/definitely-not-a-page',
+  '/tournaments', '/clubs', '/battle', '/moderation', '/online', '/clock', '/privacy', '/terms', '/definitely-not-a-page',
 ]
 // Third-party network noise is not an app bug (fonts, sandboxes without internet).
 const live = base.startsWith('https://')
@@ -447,13 +447,10 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     await page.getByRole('button', { name: 'Start game' }).click()
     const started = Date.now()
     while (Date.now() - started < 90000 && !(await page.locator('[role="dialog"][aria-label="Game result"]').count())) {
-      const b1 = await page.locator('[data-square="a1"]').boundingBox()
-      const b8 = await page.locator('[data-square="a8"]').boundingBox()
-      if (b1 && b8) {
-        await page.mouse.click(b1.x + b1.width / 2, b1.y + b1.height / 2)
-        await page.waitForTimeout(150)
-        await page.mouse.click(b8.x + b8.width / 2, b8.y + b8.height / 2)
-      }
+      try {
+        await page.locator('[data-square="a1"]').click({ timeout: 3000 })
+        await page.locator('[data-square="a8"]').click({ timeout: 3000 })
+      } catch { /* the board may still be loading the engine: try again */ }
       await page.waitForTimeout(1500)
     }
     await page.waitForSelector('[data-daily-beaten]', { timeout: 10000 })

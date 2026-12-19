@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase'
 const ITEMS = [
   { to: '/clock', key: 'clock', icon: '⏱' },
   { to: '/missions', key: 'missions', icon: '✔' },
+  { to: '/clubs', key: 'clubs', icon: '♜' },
   { to: '/tournaments', key: 'tournaments', icon: '♛' },
   { to: '/battle', key: 'battle', icon: '⚔' },
   { to: '/archive', key: 'archive', icon: '▤' },

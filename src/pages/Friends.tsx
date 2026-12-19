@@ -20,6 +20,8 @@ export default function Friends() {
   const [outgoing, setOutgoing] = useState<Set<string>>(new Set())
   const [notifs, setNotifs] = useState<Notif[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
+  /** friend id -> id of the public game they are playing right now (the same games the lobby already lists) */
+  const [live, setLive] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Prof[] | null>(null)
   const [active, setActive] = useState<Prof | null>(null)
@@ -42,6 +44,15 @@ export default function Friends() {
     const reqs = (rq.data ?? []) as Req[]
     const notifRows = (nt.data ?? []) as Notif[]
     const need = new Set<string>([...friendIds, ...reqs.map((r) => r.from_user), ...notifRows.map((n) => n.payload.from as string).filter(Boolean)])
+    if (friendIds.length) {
+      const list = friendIds.join(',')
+      const lg = await c.from('games').select('id,white_id,black_id').eq('status', 'active').eq('is_public', true).or(`white_id.in.(${list}),black_id.in.(${list})`).limit(50)
+      const map: Record<string, string> = {}
+      for (const g of (lg.data ?? []) as { id: string; white_id: string | null; black_id: string | null }[]) {
+        for (const pid of [g.white_id, g.black_id]) if (pid && friendIds.includes(pid) && !map[pid]) map[pid] = g.id
+      }
+      setLive(map)
+    } else setLive({})
     const profs = need.size ? ((await c.from('profiles').select('id,username,last_seen_at').in('id', [...need])).data ?? []) as Prof[] : []
     const byId = new Map(profs.map((p) => [p.id, p]))
     setFriends(friendIds.map((i: string) => byId.get(i)).filter((p): p is Prof => Boolean(p)).sort((a, b) => Number(isOnline(b)) - Number(isOnline(a)) || a.username.localeCompare(b.username)))
@@ -215,6 +226,7 @@ export default function Friends() {
                       {p.username}
                     </button>
                     <span className="flex gap-1">
+                      {live[p.id] && <Link to={`/game/${live[p.id]}`} className="btn-secondary !px-2 !py-1 !text-red-500" title={`Watch ${p.username}'s game live`} data-watch-friend>● Watch</Link>}
                       <button className="btn-secondary !px-2 !py-1" onClick={() => challenge(p)} title="Challenge to a 10 minute game">Play</button>
                       <button className="btn-secondary !px-2 !py-1" onClick={() => unfriend(p)} title="Remove friend" aria-label={`Remove ${p.username}`}>✕</button>
                     </span>

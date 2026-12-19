@@ -89,6 +89,8 @@ const MESSAGES: Record<string, string> = {
   too_many_battles: 'You already have 3 open battles.',
   not_enough_puzzles: 'Not enough puzzles have been imported yet.',
   invalid_settings: 'Those settings could not be saved.',
+  club_name_not_allowed: 'That club name is not allowed. Please choose another.',
+  club_description_not_allowed: 'That description is not allowed. Please reword it.',
 }
 
 export function friendlyError(message: string | undefined): string {
