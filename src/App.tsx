@@ -28,6 +28,7 @@ const Missions = lazy(() => import('./pages/Missions'))
 const Archive = lazy(() => import('./pages/Archive'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Practice = lazy(() => import('./pages/Practice'))
+const Trainer = lazy(() => import('./pages/Trainer'))
 const Editor = lazy(() => import('./pages/Editor'))
 const Moderation = lazy(() => import('./pages/Moderation'))
 const Tournaments = lazy(() => import('./pages/Tournaments'))
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="learn" element={<LearnIndex />} />
             <Route path="learn/:id" element={<LessonView />} />
             <Route path="openings" element={<Openings />} />
+            <Route path="trainer" element={<Trainer />} />
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="friends" element={<Friends />} />
             <Route path="u/:username" element={<Profile />} />

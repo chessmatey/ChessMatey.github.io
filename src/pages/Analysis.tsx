@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Chess, type Square } from 'chess.js'
 import { Board } from '../components/Board'
 import { checkedKingSquare, tryMove, type PromotionPiece } from '../lib/chess/engine'
+import { saveLocalMistakes } from '../lib/localMistakes'
 import {
   ANALYSIS_KEY, analysePositions, parsePgn, parseUciMoves, pvToSan, reportMoves, savableMistakes, summarise, terminalEval,
   type ParsedGame, type PositionEval,
@@ -55,6 +56,8 @@ export default function Analysis() {
       const g = parsePgn(pgn)
       if (g.sans.length === 0) throw new Error('That PGN contains no moves.')
       load(g, [g.headers.White, g.headers.Black].filter(Boolean).join(' vs '))
+      // games from the computer page name the player "You": those mistakes can be saved on this device
+      setMyColor(g.headers.White === 'You' ? 'w' : g.headers.Black === 'You' ? 'b' : null)
     } catch (e) {
       setLoadError(`Could not read that PGN: ${(e as Error).message}`)
     }
@@ -122,6 +125,13 @@ export default function Analysis() {
     // ignoreDuplicates: saving the same game twice must not create copies
     const { error } = await supabase.from('practice_mistakes').upsert(rows, { onConflict: 'user_id,game_id,ply', ignoreDuplicates: true })
     setSaveNote(error ? `Could not save: ${error.message}` : `Saved ${rows.length} position${rows.length === 1 ? '' : 's'}. Practise them any time.`)
+  }
+
+  const saveMistakesHere = () => {
+    if (mine.length === 0) return
+    const opp = (myColor === 'w' ? game?.headers.Black : game?.headers.White) ?? 'the computer'
+    const added = saveLocalMistakes(mine, `vs ${opp}`)
+    setSaveNote(added === 0 ? 'Those positions are already saved.' : `Saved ${added} position${added === 1 ? '' : 's'} on this device.`)
   }
 
   const mainFen = game ? game.fens[Math.min(index, game.fens.length - 1)] : new Chess().fen()
@@ -276,6 +286,21 @@ export default function Analysis() {
                   <p className="mt-2 text-xs text-ink-400">Judged by change in winning chances at depth {evals.find((e) => e.depth)?.depth ?? depth}. Deeper analysis can change verdicts.</p>
                 </div>
               </>
+            )}
+
+            {evals && !gameId && myColor && (
+              <div className="card !p-4 text-sm">
+                <h2 className="mb-1 font-display text-lg font-bold">Practise your mistakes</h2>
+                {mine.length === 0 ? (
+                  <p className="text-ink-500 dark:text-ink-300">No mistakes, blunders or missed wins by you to practise in this game.</p>
+                ) : (
+                  <>
+                    <p className="text-ink-500 dark:text-ink-300">{mine.length} position{mine.length === 1 ? '' : 's'} where the engine had a better move. They are saved in this browser, so you do not need an account.</p>
+                    <button className="btn-primary mt-2" onClick={saveMistakesHere}>Save to practice</button>
+                  </>
+                )}
+                {saveNote && <p role="status" className="mt-2">{saveNote} <Link to="/practice" className="underline">Open practice</Link></p>}
+              </div>
             )}
 
             {evals && gameId && myColor && (

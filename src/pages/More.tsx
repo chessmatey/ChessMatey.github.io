@@ -15,6 +15,7 @@ const ITEMS = [
   { to: '/practice', key: 'practice', icon: '↻' },
   { to: '/editor', key: 'editor', icon: '✎' },
   { to: '/openings', key: 'openings', icon: '♘' },
+  { to: '/trainer', key: 'trainer', icon: '↺' },
   { to: '/analysis', key: 'analysis', icon: '⌕' },
   { to: '/review/', key: 'review', icon: '✓', external: true },
 ]

@@ -7,7 +7,7 @@ import { chromium } from 'playwright'
 const base = process.argv[2] ?? 'http://localhost:4173'
 const routes = [
   '/', '/play', '/computer', '/puzzles', '/learn', '/leaderboard', '/friends', '/openings', '/editor',
-  '/settings', '/more', '/login', '/analysis', '/missions', '/archive', '/stats', '/practice',
+  '/settings', '/more', '/login', '/analysis', '/missions', '/archive', '/stats', '/practice', '/trainer',
   '/tournaments', '/battle', '/moderation', '/online', '/clock', '/privacy', '/terms', '/definitely-not-a-page',
 ]
 // Third-party network noise is not an app bug (fonts, sandboxes without internet).
@@ -319,6 +319,60 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
     fail('boppy: ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
   }
   for (const e of errors) fail('boppy: ' + e)
+  await page.close()
+}
+
+// Opening trainer: play the first book move, then a wrong one.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.goto(base + '/trainer', { waitUntil: 'load' })
+    await page.locator('[data-trainer-start="italian:w"]').click({ timeout: 30000 })
+    await page.waitForSelector('[data-trainer-drill]', { timeout: 10000 })
+    await page.locator('[data-square="e2"]').click({ timeout: 10000 })
+    await page.locator('[data-square="e4"]').click({ timeout: 10000 })
+    await page.waitForFunction(() => /e4 is the book move/.test(document.querySelector('[data-trainer-note]')?.textContent ?? ''), null, { timeout: 10000 })
+    await page.waitForFunction(() => !!document.querySelector('[data-square="e5"] svg, [data-square="e5"] span'), null, { timeout: 10000 }) // the reply e5 is played for you
+    await page.waitForTimeout(300)
+    await page.locator('[data-square="a2"]').click({ timeout: 10000 })
+    await page.locator('[data-square="a3"]').click({ timeout: 10000 })
+    await page.waitForFunction(() => /not the line.*Nf3/.test(document.querySelector('[data-trainer-note]')?.textContent ?? ''), null, { timeout: 10000 })
+    console.log('trainer: book move accepted, wrong move explained ok')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('trainer: ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 300))
+  }
+  for (const e of errors) fail('trainer: ' + e)
+  await page.close()
+}
+
+// Practise mistakes from computer games: a saved position (kept in the browser) can be solved without an account.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem('chessmatey.mistakes.v1', JSON.stringify([{
+        id: 'x|e2e4', ply: 1, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', played_uci: 'a2a3', best_uci: 'e2e4', best_san: 'e4',
+        loss_cp: 120, kind: 'mistake', attempts: 0, solved_at: null, created_at: new Date().toISOString(), source: 'vs Test (500)',
+      }]))
+    })
+    await page.goto(base + '/practice', { waitUntil: 'load' })
+    await page.getByRole('button', { name: 'Start' }).click({ timeout: 30000 })
+    await page.locator('[data-square="e2"]').click({ timeout: 10000 })
+    await page.locator('[data-square="e4"]').click({ timeout: 10000 })
+    await page.waitForFunction(() => /Correct: e4/.test(document.body.innerText), null, { timeout: 10000 })
+    const solved = await page.evaluate(() => JSON.parse(localStorage.getItem('chessmatey.mistakes.v1') ?? '[]')[0]?.solved_at)
+    if (!solved) fail('practice (local): the solved position was not remembered')
+    else console.log('practice (local mistakes): solved and remembered ok')
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('practice (local): ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 300))
+  }
+  for (const e of errors) fail('practice (local): ' + e)
   await page.close()
 }
 

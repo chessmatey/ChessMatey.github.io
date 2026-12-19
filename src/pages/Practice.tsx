@@ -2,15 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Chess, type Square } from 'chess.js'
 import { Board } from '../components/Board'
-import { Gate } from '../components/Gate'
+import { useAuth } from '../lib/auth'
+import { readLocalMistakes, recordLocalAttempt, removeLocalMistake } from '../lib/localMistakes'
 import { checkedKingSquare, tryMove, type PromotionPiece } from '../lib/chess/engine'
 import { friendlyError } from '../lib/online'
 import { playSound } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 
 interface Mistake {
-  id: number
-  game_id: string
+  /** "db:12" for an online game (saved on your account), "local:..." for a game against the computer (saved in this browser) */
+  id: string
+  game_id: string | null
+  source: string | null
   ply: number
   fen: string
   played_uci: string
@@ -25,21 +28,27 @@ interface Mistake {
 const KIND_LABEL = { mistake: 'Mistake', blunder: 'Blunder', missed_win: 'Missed win' } as const
 
 function PracticeInner() {
+  const { user } = useAuth()
   const [items, setItems] = useState<Mistake[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [id, setId] = useState<number | null>(null)
+  const [id, setId] = useState<string | null>(null)
   const [fen, setFen] = useState<string>('')
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
   const [revealed, setRevealed] = useState(false)
 
   const load = useCallback(async () => {
-    if (!supabase) return
-    const { data, error: err } = await supabase.from('practice_mistakes')
-      .select('id,game_id,ply,fen,played_uci,best_uci,best_san,loss_cp,kind,attempts,solved_at')
-      .order('solved_at', { ascending: true, nullsFirst: true }).order('created_at', { ascending: false }).limit(300)
-    if (err) return setError(err.message)
-    setItems((data ?? []) as Mistake[])
-  }, [])
+    const local: Mistake[] = readLocalMistakes().map((m) => ({ ...m, id: `local:${m.id}`, game_id: null }))
+    let online: Mistake[] = []
+    if (supabase && user) {
+      const { data, error: err } = await supabase.from('practice_mistakes')
+        .select('id,game_id,ply,fen,played_uci,best_uci,best_san,loss_cp,kind,attempts,solved_at')
+        .order('solved_at', { ascending: true, nullsFirst: true }).order('created_at', { ascending: false }).limit(300)
+      if (err) return setError(err.message)
+      online = ((data ?? []) as unknown as (Omit<Mistake, 'id' | 'source'> & { id: number })[]).map((m) => ({ ...m, id: `db:${m.id}`, source: null }))
+    }
+    // unsolved first, as before
+    setItems([...online, ...local].sort((a, b) => Number(!!a.solved_at) - Number(!!b.solved_at)))
+  }, [user])
   useEffect(() => { void load() }, [load])
 
   const current = useMemo(() => items?.find((m) => m.id === id) ?? null, [items, id])
@@ -53,9 +62,14 @@ function PracticeInner() {
   }
 
   const record = async (m: Mistake, solved: boolean) => {
-    if (!supabase) return
     const patch = solved ? { attempts: m.attempts + 1, solved_at: new Date().toISOString() } : { attempts: m.attempts + 1 }
-    const { error: err } = await supabase.from('practice_mistakes').update(patch).eq('id', m.id)
+    if (m.id.startsWith('local:')) {
+      recordLocalAttempt(m.id.slice(6), solved)
+      setItems((prev) => prev?.map((x) => (x.id === m.id ? { ...x, ...patch } : x)) ?? prev)
+      return
+    }
+    if (!supabase) return
+    const { error: err } = await supabase.from('practice_mistakes').update(patch).eq('id', Number(m.id.slice(3)))
     if (err) setError(friendlyError(err.message))
     else setItems((prev) => prev?.map((x) => (x.id === m.id ? { ...x, ...patch } : x)) ?? prev)
   }
@@ -87,8 +101,8 @@ function PracticeInner() {
   }
 
   const remove = async (m: Mistake) => {
-    if (!supabase) return
-    await supabase.from('practice_mistakes').delete().eq('id', m.id)
+    if (m.id.startsWith('local:')) removeLocalMistake(m.id.slice(6))
+    else if (supabase) await supabase.from('practice_mistakes').delete().eq('id', Number(m.id.slice(3)))
     if (id === m.id) setId(null)
     void load()
   }
@@ -104,7 +118,7 @@ function PracticeInner() {
       <div className="card mx-auto max-w-md text-center">
         <h1 className="font-display text-2xl font-bold">Practise your mistakes</h1>
         <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">
-          Nothing saved yet. Open a finished online game in <Link to="/archive" className="underline">your archive</Link>, run the Stockfish analysis, and choose "Save to practice".
+          Nothing saved yet. After a game against the computer, press Quick analysis, run the Stockfish analysis and choose "Save to practice". For online games, open one in <Link to="/archive" className="underline">your archive</Link> and do the same.
         </p>
       </div>
     )
@@ -122,7 +136,7 @@ function PracticeInner() {
               <div className="mt-3 flex flex-wrap gap-2">
                 {!feedback?.ok && !revealed && <button className="btn-secondary" onClick={reveal}>Show answer</button>}
                 <button className="btn-primary" onClick={next}>Next position</button>
-                <Link to={`/analysis?game=${current.game_id}`} className="btn-secondary">Open game analysis</Link>
+                {current.game_id && <Link to={`/analysis?game=${current.game_id}`} className="btn-secondary">Open game analysis</Link>}
               </div>
             </div>
           </>
@@ -141,7 +155,7 @@ function PracticeInner() {
             <li key={m.id} className={`flex items-center gap-3 border-b border-ink-200/70 px-4 py-2.5 last:border-0 dark:border-white/[.07] ${m.id === id ? 'bg-gold-300/20' : ''}`}>
               <button className="min-w-0 flex-1 text-left" onClick={() => open(m)}>
                 <span className="block text-sm font-semibold">{KIND_LABEL[m.kind]} · move {Math.ceil(m.ply / 2)}</span>
-                <span className="block text-xs text-ink-400">Lost about {(m.loss_cp / 100).toFixed(1)} pawns · {m.attempts} attempt{m.attempts === 1 ? '' : 's'}</span>
+                <span className="block text-xs text-ink-400">Lost about {(m.loss_cp / 100).toFixed(1)} pawns, {m.attempts} attempt{m.attempts === 1 ? '' : 's'}{m.source ? `, ${m.source}` : ''}</span>
               </button>
               {m.solved_at ? <span className="text-xs font-semibold text-mint-600">Solved ✓</span> : null}
               <button className="btn-secondary !px-2 !py-1 text-xs" onClick={() => remove(m)} aria-label="Delete saved position">✕</button>
@@ -154,5 +168,6 @@ function PracticeInner() {
 }
 
 export default function Practice() {
-  return <Gate title="Practise your mistakes"><PracticeInner /></Gate>
+  // positions from computer games are kept in this browser, so the page works without an account
+  return <PracticeInner />
 }
