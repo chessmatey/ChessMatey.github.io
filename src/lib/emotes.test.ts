@@ -1,11 +1,10 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import sql from '../../supabase/migrations/0012_emotes_clubs.sql?raw'
 import { EMOTES, emoteLabel } from './emotes'
 
 describe('emotes', () => {
   it('match the list the database accepts', () => {
-    const sql = readFileSync('supabase/migrations/0012_emotes_clubs.sql', 'utf8')
     const m = sql.match(/emote in \(([^)]*)\)/)
     expect(m).toBeTruthy()
     const allowed = [...m![1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]).sort()

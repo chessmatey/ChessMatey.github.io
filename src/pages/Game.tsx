@@ -420,9 +420,7 @@ export default function Game() {
           </div>
         )}
 
-        {game.status !== 'waiting' && (
-          <EmotePanel gameId={id} canSend={Boolean(myColor) && (active || finished)} emotes={emotes} names={names} me={me} />
-        )}
+        <EmotePanel gameId={id} canSend={Boolean(myColor) && (active || finished)} emotes={emotes} names={names} me={me} />
 
         {premove && (
           <p className="card !p-3 text-sm" role="status">
