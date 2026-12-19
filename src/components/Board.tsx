@@ -4,7 +4,7 @@ import { SquareBadge } from './SquareBadge'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { FILES, legalTargets, squareName, type PromotionPiece, type Target } from '../lib/chess/engine'
 import { premoveTargets } from '../lib/chess/premove'
-import { BOARD_THEMES, useSettings } from '../lib/settings'
+import { BOARD_THEMES, useSettings, type PieceStyle } from '../lib/settings'
 import { PieceSvg } from './PieceSvg'
 
 const FILLED: Record<PieceSymbol, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
@@ -40,8 +40,8 @@ interface DragState {
   moved: boolean
 }
 
-function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; style: 'classic' | 'outline' }) {
-  if (style === 'classic') return <PieceSvg type={type} color={color} className="pointer-events-none h-[88%] w-[88%] select-none" />
+function PieceGlyph({ type, color, style }: { type: PieceSymbol; color: Color; style: PieceStyle }) {
+  if (style !== 'outline') return <PieceSvg type={type} color={color} palette={style} className="pointer-events-none h-[88%] w-[88%] select-none" />
   const hollow = color === 'w'
   const glyph = (hollow ? HOLLOW : FILLED)[type] + TEXT_VARIANT
   const fill = '#10131f'
@@ -316,7 +316,7 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, h
                 aria-label={`Promote to ${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[p]}`}
                 className="flex h-16 w-16 items-center justify-center rounded-xl bg-ink-100 p-1 transition hover:bg-gold-300 dark:bg-ink-700 dark:hover:bg-gold-500"
               >
-                <PieceSvg type={p} color={(pendingPromotion.premove ? premoveColor : chess.turn()) ?? 'w'} className="h-full w-full" />
+                <PieceSvg type={p} color={(pendingPromotion.premove ? premoveColor : chess.turn()) ?? 'w'} palette={settings.pieceStyle === 'outline' ? 'classic' : settings.pieceStyle} className="h-full w-full" />
               </button>
             ))}
           </div>
@@ -327,8 +327,8 @@ export function Board({ fen, orientation, movableColor, lastMove, checkSquare, h
 }
 
 /** Same piece, but sized by the parent (used for the floating dragged piece). */
-function PieceGlyphLarge({ type, color, style }: { type: PieceSymbol; color: Color; style: 'classic' | 'outline' }) {
-  if (style === 'classic') return <PieceSvg type={type} color={color} className="h-full w-full" />
+function PieceGlyphLarge({ type, color, style }: { type: PieceSymbol; color: Color; style: PieceStyle }) {
+  if (style !== 'outline') return <PieceSvg type={type} color={color} palette={style} className="h-full w-full" />
   const hollow = color === 'w'
   const glyph = (hollow ? HOLLOW : FILLED)[type] + TEXT_VARIANT
   return (

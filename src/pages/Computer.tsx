@@ -28,6 +28,8 @@ import { playSound } from '../lib/sound'
 import { initialClock, type ClockState, type Side } from '../../shared/clock.ts'
 import { PRESETS, describeTimeControl, type TimeControl } from '../../shared/timeControl.ts'
 import { endBadges } from '../lib/chess/badges'
+import { botOfTheDay, dailyStreak, dayKey, readDaily, recordDailyWin } from '../lib/daily'
+import { useSettings } from '../lib/settings'
 
 type Phase = 'setup' | 'playing' | 'over'
 type Tab = BotCategory | 'engine' | 'adaptive'
@@ -43,6 +45,12 @@ function Crowns({ n, className = '' }: { n: number; className?: string }) {
 }
 
 export default function Computer() {
+  const { settings } = useSettings()
+  const [daily, setDaily] = useState(() => readDaily())
+  const [dailyBeaten, setDailyBeaten] = useState(false)
+  const [shareState, setShareState] = useState<'idle' | 'busy' | 'downloaded' | 'shared' | 'failed'>('idle')
+  const todayKey = dayKey()
+  const dailyBot = useMemo(() => botOfTheDay(BOTS, todayKey), [todayKey])
   const navigate = useNavigate()
   const [params] = useSearchParams()
   // Optional custom start position (from the board editor): ignored unless it is a legal, unfinished position.
@@ -137,6 +145,12 @@ export default function Computer() {
       setEarned(recordWin(b.id, assistsRef.current))
       setCrowns(readCrowns())
     } else setEarned(0)
+    setDailyBeaten(false)
+    setShareState('idle')
+    if (userWon && b.id === botOfTheDay(BOTS, dayKey()).id) {
+      setDaily(recordDailyWin(dayKey(), b.id))
+      setDailyBeaten(true)
+    }
     setOutcome(o)
     setPhaseBoth('over')
     setShowResult(true)
@@ -447,6 +461,25 @@ export default function Computer() {
   }
   const fullReview = () => openReview(gamePgn())
 
+  const userWonNow = !!outcome && outcome.result !== 'draw' && (outcome.result === 'white') === (userColor === 'w')
+  const shareResult = async () => {
+    if (!outcome) return
+    setShareState('busy')
+    try {
+      const { buildShareSvg, svgToPngBlob, shareOrDownload, headlineFor } = await import('../lib/shareCard')
+      const result = outcome.result === 'draw' ? 'draw' : userWonNow ? 'win' : 'loss'
+      const svg = buildShareSvg({
+        fen: fens[fens.length - 1], orientation: userColor, result, botName: bot.name, botElo: bot.elo, botAvatar: bot.avatar,
+        plies: moves.length, detail: describeOutcome(outcome).detail, crowns: earned, boardTheme: settings.boardTheme, pieceStyle: settings.pieceStyle,
+      })
+      const blob = await svgToPngBlob(svg)
+      const how = await shareOrDownload(blob, `chessmatey-${bot.id}-${result}.png`, `${headlineFor(result, bot.name)} on chessmatey.github.io`)
+      setShareState(how === 'cancelled' ? 'idle' : how)
+    } catch {
+      setShareState('failed')
+    }
+  }
+
   const fens = useMemo(() => [startFen, ...moves.map((m) => m.after)], [startFen, moves])
   const live = viewIndex === moves.length
   const shownFen = fens[Math.min(viewIndex, fens.length - 1)]
@@ -478,6 +511,12 @@ export default function Computer() {
                 <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-ink-400">Game over · {bot.name} ({bot.elo})</p>
                 <h2 className="mt-1 font-display text-3xl font-bold">{outcome.result === 'draw' ? 'Draw' : (outcome.result === 'white') === (userColor === 'w') ? 'You win' : 'You lose'}</h2>
                 <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">{describeOutcome(outcome).detail}</p>
+                {userWonNow && bot.id === BOPPY.id && (
+                  <p className="mt-3 rounded-xl bg-gold-400/15 px-3 py-2 text-sm font-bold text-gold-600 dark:text-gold-400" data-beat-boppy>Beat Boppy badge earned: you won against the strongest opponent on the site.</p>
+                )}
+                {dailyBeaten && (
+                  <p className="mt-3 rounded-xl bg-grass-500/15 px-3 py-2 text-sm font-semibold" data-daily-beaten>Bot of the day beaten. Day streak: {dailyStreak(daily, todayKey)}.</p>
+                )}
                 {chatOn && botSay && <p className="mt-3 rounded-xl bg-ink-100 px-3 py-2 text-sm italic dark:bg-white/5">“{botSay}”</p>}
                 {bot.id === 'adaptive' && <p className="mt-3 text-sm font-semibold">Coach level for your next game: about {adaptive.elo}</p>}
                 {earned > 0 && (
@@ -487,6 +526,10 @@ export default function Computer() {
                 )}
                 <div className="mt-5 grid gap-2">
                   <button className="btn-primary" onClick={start}>Play again</button>
+                  <button className="btn-secondary" onClick={shareResult} disabled={shareState === 'busy'} data-share-result>
+                    {shareState === 'busy' ? 'Making the picture…' : shareState === 'downloaded' ? 'Saved: share it again' : shareState === 'shared' ? 'Shared' : 'Share result as a picture'}
+                  </button>
+                  {shareState === 'failed' && <p className="text-xs text-red-500" role="alert">Could not make the picture in this browser.</p>}
                   <button className="btn-secondary" onClick={fullReview}>Full game review</button>
                   <button className="btn-secondary" onClick={analyse}>Quick analysis</button>
                   <button className="btn-secondary" onClick={() => setShowResult(false)}>View board</button>
@@ -507,6 +550,16 @@ export default function Computer() {
               <h1 className="font-display text-2xl font-bold">Play the computer</h1>
               <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">Powered by the real Stockfish engine, running in your browser. Nothing is sent to a server.</p>
               {startFen !== START_FEN && <p className="mt-2 rounded-lg bg-gold-300/25 px-3 py-2 text-xs font-medium">Custom position from the board editor. <button className="underline" onClick={() => navigate('/computer')}>Use the normal start instead</button></p>}
+            </div>
+            <div className="flex items-center gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 p-3" data-daily-card>
+              <BotAvatar spec={dailyBot.avatar} size={44} title={dailyBot.name} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-bold leading-tight">Bot of the day: {dailyBot.name} <span className="font-semibold text-ink-500 dark:text-ink-300">· {dailyBot.elo}</span></p>
+                <p className="text-xs text-ink-500 dark:text-ink-300" data-daily-status>
+                  {daily.wins[todayKey] ? 'Beaten today.' : 'Beat it today to keep your streak.'} Day streak: <strong>{dailyStreak(daily, todayKey)}</strong>. Saved in this browser.
+                </p>
+              </div>
+              <button className="btn-secondary btn-sm shrink-0" onClick={() => { setTab(dailyBot.category); setBotId(dailyBot.id) }}>Select</button>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-ink-100 p-3 dark:bg-white/5" aria-live="polite">
               <BotAvatar spec={chosen.avatar} size={72} title={chosen.name} />
@@ -570,7 +623,7 @@ export default function Computer() {
                     >
                       <BotAvatar spec={BOPPY.avatar} size={52} />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold">{BOPPY.name} <span className="text-xs font-semibold text-gold-600 dark:text-gold-400">· {BOPPY.elo} · final boss</span></span>
+                        <span className="block truncate text-sm font-bold">{BOPPY.name} <span className="text-xs font-semibold text-gold-600 dark:text-gold-400">· {BOPPY.elo} · final boss</span>{(crowns[BOPPY.id] ?? 0) > 0 && <span className="ml-2 rounded-full bg-gold-400 px-2 py-0.5 text-[10px] font-bold text-ink-950" data-boppy-beaten>BEATEN</span>}</span>
                         <span className="block text-xs text-ink-500 dark:text-ink-300">Stockfish 19, full strength. Downloads about 99 MB the first time.</span>
                       </span>
                       <Crowns n={crowns[BOPPY.id] ?? 0} className="absolute right-2 top-1 text-[11px] leading-none" />

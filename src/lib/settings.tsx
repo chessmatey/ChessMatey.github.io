@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { setSoundEnabled } from './sound'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
-export type PieceStyle = 'classic' | 'outline'
+export type PieceStyle = 'classic' | 'outline' | 'ivory' | 'steel' | 'gilt'
+export const PIECE_STYLES: readonly PieceStyle[] = ['classic', 'outline', 'ivory', 'steel', 'gilt']
 export type Lang = 'en' | 'es' | 'fr' | 'de'
 export const LANGS: Record<Lang, string> = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch' }
 
@@ -12,6 +13,9 @@ export const BOARD_THEMES = {
   ocean: { label: 'Ocean', light: '#dee3e6', dark: '#8ca2ad' },
   slate: { label: 'Slate', light: '#c9d1e3', dark: '#4a5878' },
   violet: { label: 'Violet', light: '#e8e0f5', dark: '#8b72be' },
+  sand: { label: 'Sand', light: '#f1e8d0', dark: '#bda877' },
+  coral: { label: 'Coral', light: '#f8e4d8', dark: '#d58b6e' },
+  midnight: { label: 'Midnight', light: '#7d8bab', dark: '#2c3558' },
 } as const
 export type BoardThemeId = keyof typeof BOARD_THEMES
 
@@ -43,7 +47,7 @@ function load(): Settings {
     return {
       theme: ['light', 'dark', 'system'].includes(raw.theme as string) ? (raw.theme as ThemeMode) : DEFAULTS.theme,
       boardTheme: raw.boardTheme && raw.boardTheme in BOARD_THEMES ? raw.boardTheme : DEFAULTS.boardTheme,
-      pieceStyle: raw.pieceStyle === 'outline' ? 'outline' : 'classic',
+      pieceStyle: PIECE_STYLES.includes(raw.pieceStyle as PieceStyle) ? (raw.pieceStyle as PieceStyle) : 'classic',
       sound: typeof raw.sound === 'boolean' ? raw.sound : DEFAULTS.sound,
       animations: typeof raw.animations === 'boolean' ? raw.animations : DEFAULTS.animations,
       showLegalMoves: typeof raw.showLegalMoves === 'boolean' ? raw.showLegalMoves : DEFAULTS.showLegalMoves,

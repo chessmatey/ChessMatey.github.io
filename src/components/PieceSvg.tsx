@@ -44,13 +44,20 @@ const DETAIL: Partial<Record<PieceSymbol, string>> = {
   k: 'M32 66c10 5 26 5 36 0',
 }
 
-export function PieceSvg({ type, color, className }: { type: PieceSymbol; color: Color; className?: string }) {
+/** Colour sets for the drawn pieces. 'classic' is the default; the others only change the colours. */
+export const PIECE_PALETTES = {
+  classic: { label: 'Classic', w: { fill: '#fbfbf8', stroke: '#1a1d29', detail: '#6b7186' }, b: { fill: '#2b3040', stroke: '#0b0d14', detail: '#9aa3bd' } },
+  ivory: { label: 'Ivory and ebony', w: { fill: '#f3ead2', stroke: '#4a3426', detail: '#9a8466' }, b: { fill: '#3b2a22', stroke: '#150d09', detail: '#b8a08a' } },
+  steel: { label: 'Steel', w: { fill: '#e6edf6', stroke: '#1f2f4d', detail: '#6c82a8' }, b: { fill: '#1d2740', stroke: '#070b16', detail: '#7f9bd0' } },
+  gilt: { label: 'Gold and night', w: { fill: '#f2cf6a', stroke: '#5a4108', detail: '#9a7414' }, b: { fill: '#262033', stroke: '#0c0914', detail: '#b9a8e0' } },
+} as const
+export type PiecePaletteId = keyof typeof PIECE_PALETTES
+
+export function PieceSvg({ type, color, className, palette = 'classic', shadow = true }: { type: PieceSymbol; color: Color; className?: string; palette?: PiecePaletteId; shadow?: boolean }) {
   const white = color === 'w'
-  const fill = white ? '#fbfbf8' : '#2b3040'
-  const stroke = white ? '#1a1d29' : '#0b0d14'
-  const detail = white ? '#6b7186' : '#9aa3bd'
+  const { fill, stroke, detail } = (PIECE_PALETTES[palette] ?? PIECE_PALETTES.classic)[white ? 'w' : 'b']
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden focusable="false" style={{ filter: 'drop-shadow(0 2px 1.5px rgba(0,0,0,.35))' }}>
+    <svg viewBox="0 0 100 100" className={className} aria-hidden focusable="false" style={shadow ? { filter: 'drop-shadow(0 2px 1.5px rgba(0,0,0,.35))' } : undefined}>
       <g fill={fill} stroke={stroke} strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
         {BODY[type].map((d, i) => (
           <path key={i} d={d} />

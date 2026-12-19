@@ -5,7 +5,8 @@ import { Chess } from 'chess.js'
 import { Board } from '../components/Board'
 import { USERNAME_RE, useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
-import { BOARD_THEMES, LANGS, useSettings, type BoardThemeId, type Lang, type ThemeMode } from '../lib/settings'
+import { PIECE_PALETTES, PieceSvg } from '../components/PieceSvg'
+import { BOARD_THEMES, LANGS, PIECE_STYLES, useSettings, type BoardThemeId, type Lang, type ThemeMode } from '../lib/settings'
 import { playSound } from '../lib/sound'
 import { backendConfigured, supabase } from '../lib/supabase'
 
@@ -285,13 +286,25 @@ export default function Settings() {
             </div>
             <div>
               <span className="label">Piece style</span>
-              <div className="flex gap-2" role="group" aria-label="Piece style">
-                <button className={settings.pieceStyle === 'classic' ? 'btn-primary' : 'btn-secondary'} onClick={() => update({ pieceStyle: 'classic' })}>
-                  Classic
-                </button>
-                <button className={settings.pieceStyle === 'outline' ? 'btn-primary' : 'btn-secondary'} onClick={() => update({ pieceStyle: 'outline' })}>
-                  Outline
-                </button>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Piece style">
+                {PIECE_STYLES.map((id) => (
+                  <button
+                    key={id}
+                    onClick={() => update({ pieceStyle: id })}
+                    aria-pressed={settings.pieceStyle === id}
+                    className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-semibold transition ${settings.pieceStyle === id ? 'border-gold-500' : 'border-transparent bg-ink-100 dark:bg-ink-800'}`}
+                  >
+                    {id === 'outline' ? (
+                      <span className="flex h-7 w-7 items-center justify-center text-xl leading-none" aria-hidden>♘</span>
+                    ) : (
+                      <span className="flex h-7 w-12 items-center" aria-hidden>
+                        <PieceSvg type="n" color="w" palette={id} shadow={false} className="h-7 w-7" />
+                        <PieceSvg type="n" color="b" palette={id} shadow={false} className="-ml-1 h-7 w-7" />
+                      </span>
+                    )}
+                    {id === 'outline' ? 'Outline' : PIECE_PALETTES[id].label}
+                  </button>
+                ))}
               </div>
             </div>
           </section>

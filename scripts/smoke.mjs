@@ -426,6 +426,55 @@ for (const [tabName, botName, expectElo] of [['Master', 'Evander', '2200'], ['Be
   await page.close()
 }
 
+// Bot of the day, the new piece set, and the shareable result picture. A custom position lets the player win in one move
+// against whichever bot is today's bot, so the daily win, the streak and the PNG download are all exercised for real.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('chessmatey.settings')) localStorage.setItem('chessmatey.settings', JSON.stringify({ theme: 'dark', boardTheme: 'midnight', pieceStyle: 'gilt', sound: false }))
+    })
+    await page.goto(base + '/computer?fen=' + encodeURIComponent('7k/8/6K1/8/8/8/8/Q7 w - - 0 1'), { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="a1"]', { timeout: 30000 })
+    const fill = await page.evaluate(() => document.querySelector('[data-square="a1"] g')?.getAttribute('fill'))
+    if (fill !== '#f2cf6a') fail('piece set: the Gold and night queen should be filled #f2cf6a, got ' + fill)
+    else console.log('piece set: Gold and night applied from settings ok')
+    const card = await page.locator('[data-daily-card]').innerText()
+    if (!/Bot of the day: \w+/.test(card) || !/Day streak: 0/.test(card)) fail('daily: card missing or wrong: ' + card.replace(/\s+/g, ' '))
+    await page.locator('[data-daily-card] button').click()
+    await page.getByRole('button', { name: 'Start game' }).click()
+    const started = Date.now()
+    while (Date.now() - started < 90000 && !(await page.locator('[role="dialog"][aria-label="Game result"]').count())) {
+      const b1 = await page.locator('[data-square="a1"]').boundingBox()
+      const b8 = await page.locator('[data-square="a8"]').boundingBox()
+      if (b1 && b8) {
+        await page.mouse.click(b1.x + b1.width / 2, b1.y + b1.height / 2)
+        await page.waitForTimeout(150)
+        await page.mouse.click(b8.x + b8.width / 2, b8.y + b8.height / 2)
+      }
+      await page.waitForTimeout(1500)
+    }
+    await page.waitForSelector('[data-daily-beaten]', { timeout: 10000 })
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('chessmatey.daily.v1') ?? '{}'))
+    if (Object.keys(stored.wins ?? {}).length !== 1) fail('daily: the win was not saved in the browser: ' + JSON.stringify(stored))
+    else console.log('daily: beating the bot of the day was recorded ok')
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.locator('[data-share-result]').click()])
+    const path = await download.path()
+    const fs = await import('node:fs')
+    const buf = fs.readFileSync(path)
+    const magic = buf.subarray(0, 8).toString('hex')
+    if (magic !== '89504e470d0a1a0a' || buf.length < 20000) fail(`share: expected a real PNG, got magic ${magic}, ${buf.length} bytes`)
+    else console.log(`share: downloaded a ${buf.length} byte PNG (${download.suggestedFilename()}) ok`)
+  } catch (e) {
+    const body = await page.evaluate(() => document.body.innerText).catch(() => '')
+    fail('daily/share: ' + e.message + ' | page: ' + body.replace(/\s+/g, ' ').slice(0, 400))
+  }
+  for (const e of errors) fail('daily/share: ' + e)
+  await page.close()
+}
+
 // Installable app: manifest, icons and the service worker (offline reload of the app shell).
 {
   const before = failures

@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { SKILL_OPTIONS } from '../lib/skill'
 import { useAuth } from '../lib/auth'
 import { backendConfigured, supabase } from '../lib/supabase'
+import { streakNotice } from '../lib/streak'
 
 interface ProfileRow {
   username: string
@@ -15,6 +16,7 @@ interface ProfileRow {
   level: number
   streak_days: number
   best_streak: number
+  last_active_on?: string | null
   created_at: string
 }
 interface RatingRow {
@@ -51,7 +53,7 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
   if (!supabase) throw new Error('Backend not configured')
 
   const [profile, ratings, games, friendships, daily] = await Promise.all([
-    supabase.from('profiles').select('username,xp,level,streak_days,best_streak,created_at').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('username,xp,level,streak_days,best_streak,last_active_on,created_at').eq('id', userId).maybeSingle(),
     supabase.from('ratings').select('kind,rating,games,wins,losses,draws').eq('user_id', userId),
     supabase
       .from('games')
@@ -289,6 +291,7 @@ function Dashboard({ userId }: { userId: string }) {
     (a, r) => ({ games: a.games + r.games, wins: a.wins + r.wins, losses: a.losses + r.losses, draws: a.draws + r.draws }),
     { games: 0, wins: 0, losses: 0, draws: 0 },
   )
+  const notice = streakNotice(data.profile?.streak_days ?? 0, data.profile?.last_active_on)
   const winPct = totals.games > 0 ? Math.round((totals.wins / totals.games) * 100) : null
   const opponents = [
     ...new Map(
@@ -314,6 +317,16 @@ function Dashboard({ userId }: { userId: string }) {
           </span>
         </div>
       </div>
+
+      {notice && (
+        <div className="fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-400/50 bg-gold-400/10 px-4 py-3" role="status" data-streak-notice>
+          <p className="text-sm">
+            <strong>Your {notice.days}-day streak ends in about {notice.hoursLeft} hour{notice.hoursLeft === 1 ? '' : 's'}</strong> ({notice.endsAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} your time).
+            Play an online game or solve a puzzle to keep it.
+          </p>
+          <Link to="/puzzles" className="btn-primary btn-sm shrink-0">Solve a puzzle</Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Link to="/online" className="btn-primary !flex-col !py-5 text-base">
