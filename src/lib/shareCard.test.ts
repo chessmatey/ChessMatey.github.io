@@ -23,11 +23,11 @@ describe('share card', () => {
     expect(headlineFor('loss', 'Boppy Fisher')).toBe('Boppy Fisher beat me')
     expect(headlineFor('draw', 'Boppy Fisher')).toBe('I drew with Boppy Fisher')
   })
-  it('draws 64 squares and one piece per piece on the final position', () => {
+  it('draws 64 squares and one drawing per piece on the final position', () => {
     const svg = buildShareSvg(base)
     expect(svg.match(/<rect x="\d+" y="\d+" width="90" height="90"/g)).toHaveLength(64)
-    // 4 pieces on the board, plus the nested bot avatar
-    expect(svg.match(/viewBox="0 0 100 100"/g)!.length).toBe(4 + 1)
+    // 5 pieces on the board (two kings, queen, bishop, pawn), plus the nested bot avatar
+    expect(svg.match(/viewBox="0 0 100 100"/g)!.length).toBe(5 + 1)
     expect(svg).toContain('I beat Boppy Fisher')
     expect(svg).toContain('3 crowns')
     expect(svg).toContain("bot scale")
