@@ -5,7 +5,7 @@ const dir = process.env.SHOT_DIR ?? 'shots'
 const browser = await chromium.launch()
 for (const [tag, viewport] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
-  for (const [name, path] of [['home', '/'], ['more', '/more'], ['computer', '/computer'], ['puzzles', '/puzzles'], ['learn', '/learn'], ['ranks', '/leaderboard'], ['login', '/login']]) {
+  for (const [name, path] of [['home', '/'], ['more', '/more'], ['computer', '/computer'], ['puzzles', '/puzzles'], ['learn', '/learn'], ['ranks', '/leaderboard'], ['login', '/login'], ['play', '/play'], ['settings', '/settings'], ['clubs', '/clubs'], ['clock', '/clock'], ['trainer', '/trainer'], ['openings', '/openings'], ['analysis', '/analysis']]) {
     await page.goto(base + path, { waitUntil: 'load' })
     await page.waitForTimeout(800)
     await page.screenshot({ path: `${dir}/site-${tag}-${name}.png`, fullPage: name === 'home' })
