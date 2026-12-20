@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Icon, type IconName } from '../components/Icon'
 import { InstallButton } from '../components/InstallButton'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 
-const ITEMS = [
-  { to: '/clock', key: 'clock', icon: '⏱' },
-  { to: '/missions', key: 'missions', icon: '✔' },
-  { to: '/clubs', key: 'clubs', icon: '♜' },
-  { to: '/tournaments', key: 'tournaments', icon: '♛' },
-  { to: '/battle', key: 'battle', icon: '⚔' },
-  { to: '/archive', key: 'archive', icon: '▤' },
-  { to: '/stats', key: 'stats', icon: '▥' },
-  { to: '/practice', key: 'practice', icon: '↻' },
-  { to: '/editor', key: 'editor', icon: '✎' },
-  { to: '/openings', key: 'openings', icon: '♘' },
-  { to: '/trainer', key: 'trainer', icon: '↺' },
-  { to: '/analysis', key: 'analysis', icon: '⌕' },
-  { to: '/review/', key: 'review', icon: '✓', external: true },
+// Each tool gets a drawn icon and its own colour, matching the sidebar, instead of font symbols that look different on every device.
+const TONES = {
+  amber: 'bg-amber-400/15 text-amber-500 ring-amber-400/30',
+  sky: 'bg-sky-400/15 text-sky-500 ring-sky-400/30',
+  emerald: 'bg-emerald-400/15 text-emerald-500 ring-emerald-400/30',
+  violet: 'bg-violet-400/15 text-violet-400 ring-violet-400/30',
+  rose: 'bg-rose-400/15 text-rose-400 ring-rose-400/30',
+  orange: 'bg-orange-400/15 text-orange-500 ring-orange-400/30',
+} as const
+
+const ITEMS: { to: string; key: string; icon: IconName; tone: keyof typeof TONES; external?: boolean }[] = [
+  { to: '/clock', key: 'clock', icon: 'clock', tone: 'amber' },
+  { to: '/missions', key: 'missions', icon: 'target', tone: 'emerald' },
+  { to: '/clubs', key: 'clubs', icon: 'flag', tone: 'rose' },
+  { to: '/tournaments', key: 'tournaments', icon: 'trophy', tone: 'amber' },
+  { to: '/battle', key: 'battle', icon: 'swords', tone: 'orange' },
+  { to: '/archive', key: 'archive', icon: 'archive', tone: 'sky' },
+  { to: '/stats', key: 'stats', icon: 'chart', tone: 'violet' },
+  { to: '/practice', key: 'practice', icon: 'repeat', tone: 'emerald' },
+  { to: '/editor', key: 'editor', icon: 'edit', tone: 'sky' },
+  { to: '/openings', key: 'openings', icon: 'compass', tone: 'orange' },
+  { to: '/trainer', key: 'trainer', icon: 'zap', tone: 'amber' },
+  { to: '/analysis', key: 'analysis', icon: 'search', tone: 'violet' },
+  { to: '/review/', key: 'review', icon: 'badge', tone: 'rose', external: true },
 ]
 
 export default function More() {
@@ -31,7 +42,7 @@ export default function More() {
     void supabase.rpc('is_admin').then(({ data }: { data: unknown }) => setAdmin(data === true))
   }, [user])
 
-  const items = admin ? [...ITEMS, { to: '/moderation', key: 'moderation', icon: '⚑' }] : ITEMS
+  const items = admin ? [...ITEMS, { to: '/moderation', key: 'moderation', icon: 'shield' as IconName, tone: 'rose' as const }] : ITEMS
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
@@ -43,7 +54,7 @@ export default function More() {
         {items.map((i) => {
           const body = (
             <>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-xl text-gold-600 ring-1 ring-gold-400/30 dark:text-gold-400" aria-hidden>{i.icon}</span>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${TONES[i.tone]}`} aria-hidden><Icon name={i.icon} size={22} /></span>
               <span>
                 <span className="block font-semibold">{t(`more.${i.key}`)}</span>
                 <span className="block text-sm text-ink-500 dark:text-ink-300">{t(`more.${i.key}.d`)}</span>
@@ -51,7 +62,7 @@ export default function More() {
             </>
           )
           // The review app is a separate page, so it gets a plain link.
-          return 'external' in i && i.external ? (
+          return i.external ? (
             <a key={i.to} href={i.to} className="card card-hover flex items-start gap-3">{body}</a>
           ) : (
             <Link key={i.to} to={i.to} className="card card-hover flex items-start gap-3">{body}</Link>

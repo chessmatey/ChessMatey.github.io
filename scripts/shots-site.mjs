@@ -68,4 +68,23 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
   } catch (e) { console.log('boppy edit shot failed', tag, e.message) }
   await page.close()
 }
+// The result dialog with the share button (mate in one against today's bot)
+for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
+  try {
+    await page.goto(base + '/computer?fen=' + encodeURIComponent('7k/8/6K1/8/8/8/8/Q7 w - - 0 1'), { waitUntil: 'load' })
+    await page.waitForSelector('[data-square="a1"]')
+    await page.locator('[data-daily-card] button').click()
+    await page.screenshot({ path: `${dir}/site-${tag}-daily.png` })
+    await page.getByRole('button', { name: 'Start game' }).click()
+    const t0 = Date.now()
+    while (Date.now() - t0 < 60000 && !(await page.locator('[role="dialog"][aria-label="Game result"]').count())) {
+      try { await page.locator('[data-square="a1"]').click({ timeout: 3000 }); await page.locator('[data-square="a8"]').click({ timeout: 3000 }) } catch { /* retry */ }
+      await page.waitForTimeout(1500)
+    }
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: `${dir}/site-${tag}-result.png` })
+  } catch (e) { console.log('result shot failed', tag, e.message) }
+  await page.close()
+}
 await browser.close()

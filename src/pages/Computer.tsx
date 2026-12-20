@@ -30,6 +30,7 @@ import { PRESETS, describeTimeControl, type TimeControl } from '../../shared/tim
 import { endBadges } from '../lib/chess/badges'
 import { botOfTheDay, dailyStreak, dayKey, readDaily, recordDailyWin } from '../lib/daily'
 import { useSettings } from '../lib/settings'
+import { Icon } from '../components/Icon'
 
 type Phase = 'setup' | 'playing' | 'over'
 type Tab = BotCategory | 'engine' | 'adaptive'
@@ -551,15 +552,22 @@ export default function Computer() {
               <p className="mt-1 text-sm text-ink-500 dark:text-ink-300">Powered by the real Stockfish engine, running in your browser. Nothing is sent to a server.</p>
               {startFen !== START_FEN && <p className="mt-2 rounded-lg bg-gold-300/25 px-3 py-2 text-xs font-medium">Custom position from the board editor. <button className="underline" onClick={() => navigate('/computer')}>Use the normal start instead</button></p>}
             </div>
-            <div className="flex items-center gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 p-3" data-daily-card>
-              <BotAvatar spec={dailyBot.avatar} size={44} title={dailyBot.name} />
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="font-bold leading-tight">Bot of the day: {dailyBot.name} <span className="font-semibold text-ink-500 dark:text-ink-300">· {dailyBot.elo}</span></p>
+            <div className="flex items-center gap-3 rounded-2xl border border-gold-400/40 bg-gradient-to-r from-gold-400/15 to-transparent p-3" data-daily-card>
+              <BotAvatar spec={dailyBot.avatar} size={48} title={dailyBot.name} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-gold-600 dark:text-gold-400">Bot of the day</p>
+                <p className="truncate font-display text-lg font-bold leading-tight">{dailyBot.name} <span className="whitespace-nowrap text-sm font-semibold text-ink-500 dark:text-ink-300">{dailyBot.elo}</span></p>
                 <p className="text-xs text-ink-500 dark:text-ink-300" data-daily-status>
-                  {daily.wins[todayKey] ? 'Beaten today.' : 'Beat it today to keep your streak.'} Day streak: <strong>{dailyStreak(daily, todayKey)}</strong>. Saved in this browser.
+                  {daily.wins[todayKey] ? 'Beaten today.' : 'Beat it today to keep your streak.'} Saved in this browser.
                 </p>
               </div>
-              <button className="btn-secondary btn-sm shrink-0" onClick={() => { setTab(dailyBot.category); setBotId(dailyBot.id) }}>Select</button>
+              <div className="flex shrink-0 flex-col items-center gap-1.5">
+                <span className="flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-1 text-sm font-bold text-orange-500" title="Day streak">
+                  <Icon name="flame" size={15} /> <span className="tabular" data-daily-streak>{dailyStreak(daily, todayKey)}</span>
+                  <span className="sr-only"> day streak</span>
+                </span>
+                <button className="btn-secondary btn-sm" onClick={() => { setTab(dailyBot.category); setBotId(dailyBot.id) }}>Select</button>
+              </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-ink-100 p-3 dark:bg-white/5" aria-live="polite">
               <BotAvatar spec={chosen.avatar} size={72} title={chosen.name} />
